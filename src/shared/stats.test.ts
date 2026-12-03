@@ -182,6 +182,23 @@ describe('stat examples', () => {
   })
 })
 
+describe('worked examples show the progression', () => {
+  it('stay valid for negative values, one-sided limits and a tiny set', () => {
+    for (const all of [computeAllStats([-5, -3, -3, -1, 0, 2, 4, 9, 12], 0, -4)!, computeAllStats([1, 2], 0, undefined, 3)!]) {
+      for (const k of Object.keys(STATS))
+        for (const line of statExample(k, all)!.split('\n')) {
+          expect(line, k).not.toMatch(/NaN|undefined|Infinity/)
+          expect(() => katex.renderToString(line, { throwOnError: true, strict: 'ignore' }), `${k}: ${line}`).not.toThrow()
+        }
+    }
+  })
+  it('have several steps', () => {
+    const all = computeAllStats([1, 2, 2, 3, 3, 3, 4, 4, 5], 0)!
+    for (const k of ['mean', 'sd', 'q1', 'skew', 'ad', 'cpk', 'ciLow', 'chi2', 'f'])
+      expect(statExample(k, all)!.split('\n').length, k).toBeGreaterThan(1)
+  })
+})
+
 describe('entries backup', () => {
   it('imports a backup file, replacing by id and adding new ones', async () => {
     const { importEntries, serializeEntries } = await import('#/features/dataset-input/backup')
