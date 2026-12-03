@@ -20,15 +20,20 @@ A statistics toolbox (Portuguese UI) built on the TanStack ecosystem.
 
 ## ✨ Tools
 
-| Tool | What you get |
-| --- | --- |
-| 📊 **Histograma** | Sturges bins, fitted normal curve, skewness and kurtosis, class table |
-| 📉 **Gráfico probabilístico normal** | Blom plotting positions, 95% limit lines, Anderson-Darling A² and p-value |
-| 📦 **Box-plot** | Compare several entries side by side, quartiles, IQR, outliers |
-| 🔔 **Distribuição de probabilidade** | Density vs. fitted normal, P(a < X < b) calculator, 68-95-99.7 coverage |
-| 🏭 **Capacidade do processo** | Cp, Cpk, Pp, Ppk, expected PPM and out-of-spec %, with LIE/LSE limits you can tweak live |
+Organised by the units of an applied statistics course (menu, home page and documentation follow the same order). Unit 1 (introduction and descriptive statistics) is covered by the documentation pages and the stats shown in the tools.
 
-Every tool can export the chart **with its stats** as PNG or PDF.
+| Unit | Tool | What you get |
+| --- | --- | --- |
+| 2. Frequency distribution | 📊 **Histograma** | Class table (relative and cumulative), frequency polygon, ogive, mode, mean deviation, CV, skewness and kurtosis |
+| 3. Normal distribution | 🔔 **Distribuição de probabilidade** | Density vs. fitted normal, P(a < X < b) calculator, 68-95-99.7 coverage |
+| 3. Normal distribution | 📉 **Gráfico probabilístico normal** | Blom plotting positions, 95% limit lines, Anderson-Darling A² and p-value |
+| 3. Normal distribution | 📦 **Box-plot** | Compare several entries side by side, quartiles, IQR, outliers |
+| 3. Normal distribution | 🏭 **Capacidade do processo** | Cp, Cpk, Pp, Ppk, sigma level, expected PPM, with LIE/LSE limits you can tweak live |
+| 4. Inference | 🎲 **Tamanho da amostra** | For a proportion or a mean, infinite or finite population |
+| 4. Inference | ↔️ **Intervalo de confiança** | Mean interval with z or Student's t, from data or summary values |
+| 4. Inference | ⚖️ **Teste de hipóteses** | z and t tests: one sample, two independent, paired |
+
+The chart tools export the chart **with its stats** as PNG or PDF.
 
 Entries are saved in your browser (`localStorage`) and shared across all tools, so you can switch graphs without losing your data.
 
@@ -74,6 +79,7 @@ src/
 │   ├── box-plot.tsx              → features/box-plot
 │   ├── probability-distribution.tsx → features/probability-distribution
 │   ├── process-capability.tsx    → features/process-capability (search adds `lie`, `lse`)
+│   ├── sample-size.tsx / confidence-interval.tsx / hypothesis-test.tsx → features/<same name>
 │   └── glossary.index.tsx / glossary.$stat.tsx → features/stats-card/stat-page (docs section: index + one page per statistic, search: run)
 ├── features/
 │   ├── dataset-input/            SHARED slice used by every tool
@@ -87,10 +93,10 @@ src/
 │   ├── normal-probability/       domain.ts + page.tsx
 │   ├── box-plot/                 domain.ts + page.tsx
 │   ├── probability-distribution/ domain.ts + page.tsx
-│   ├── process-capability/       domain.ts + page.tsx (LIE/LSE limits typed live, kept in the URL)
 │   ├── process-capability/       domain.ts + page.tsx (LIE/LSE limits typed live, kept in the URL as `lie`/`lse`)
-│   └── home/                     landing page with a card per tool
-├── shared/normal.ts              normCdf, reused by several domains
+│   ├── sample-size/ confidence-interval/ hypothesis-test/   page.tsx (math in shared/inference.ts)
+│   └── home/                     landing page: course units with their tools and stats
+├── shared/                       normal.ts (normCdf), t.ts (Student's t), inference.ts, describe.ts (Sturges, mode, spread)
 ├── integrations/tanstack-query/  QueryClient provider and devtools
 └── router.tsx                    router factory
 ```
@@ -121,14 +127,14 @@ src/
 1. `src/features/<tool>/domain.ts`: pure `compute…(values: number[], …)`, with a test in `src/shared/stats.test.ts`.
 2. `src/features/<tool>/page.tsx`: read `run`/`sel` from `getRouteApi('/<tool>').useSearch()`, get data via `useEntryValue(run)`, compute with `useQuery`, wrap in `ToolLayout`, and render `ExportableChart` (pass `stats` so they appear in exports).
 3. `src/routes/<tool>.tsx`: `createFileRoute('/<tool>')({ validateSearch: searchSchema, component })`.
-4. Register it in `TOOLS` in `tool-layout.tsx` and add a card in `features/home/page.tsx`.
+4. Register it in `TOOLS` (with its course `unit`) in `dataset-input/tools.ts`; the drawer and home page pick it up. Tools without a dataset omit `value` on `ToolLayout`.
 5. `pnpm typecheck && pnpm test && pnpm build`.
 
 ### Statistical conventions
 
 | Topic | Choice |
 | --- | --- |
-| Histogram classes | Sturges: ⌈log₂ n + 1⌉ unless the user sets them |
+| Histogram classes | Sturges: 1 + 3.3·log₁₀ n, rounded, unless the user sets them |
 | Quantiles | Type 7 (linear interpolation) |
 | Standard deviation | Sample (n − 1) |
 | Skewness / excess kurtosis | Using the sample standard deviation |
@@ -137,6 +143,10 @@ src/
 | Normality test | Anderson-Darling A², p-value by D'Agostino & Stephens |
 | Normal CDF | Numerical Recipes `erfc` approximation |
 | Box-plot whiskers | 1.5 × IQR (Tukey fences) |
+| Capability verdict | Cpk < 1 incapable, 1 to 1.33 acceptable, ≥ 1.33 capable; sigma level = 3·Cpk |
+| Critical z | Two-sided 90/95/99% use the table values 1.65 / 1.96 / 2.58 |
+| Confidence interval and tests | z when the population σ is known, otherwise Student's t; two independent samples assume equal variances |
+| Finite population | Sample size: n₀/(1 + (n₀−1)/N); interval: √((N−n)/(N−1)) when n/N ≥ 5% |
 
 ### Statistics glossary
 

@@ -104,11 +104,11 @@ export const STATS: Record<string, { label: string; what: string; use: string; h
     help: 'Amplitude de cada classe: (máximo − mínimo) / nº de classes.',
   },
   bins: {
-    formula: String.raw`k = \lceil \log_2 n + 1 \rceil`,
+    formula: String.raw`k = 1 + 3.3 \log_{10} n`,
     label: 'nº de classes',
     what: 'A quantidade de barras (classes) em que os dados são agrupados.',
     use: 'Controla a forma do histograma. Por padrão usa-se a regra de Sturges, mas você pode informar outro número.',
-    help: 'Regra de Sturges: ⌈log₂(n) + 1⌉, a menos que você informe o número de classes.',
+    help: 'Regra de Sturges: 1 + 3,3·log(n), arredondado, a menos que você informe o número de classes.',
   },
   r: {
     formula: String.raw`r = \frac{\sum (x_i-\bar{x})(z_i-\bar{z})}{\sqrt{\sum (x_i-\bar{x})^2\,\sum (z_i-\bar{z})^2}},\quad z_i = \Phi^{-1}\!\left(\frac{i-0.375}{n+0.25}\right)`,
@@ -163,7 +163,7 @@ export const STATS: Record<string, { label: string; what: string; use: string; h
     formula: String.raw`C_{pk} = \min\left(\frac{LSE - \bar{x}}{3\,\hat{\sigma}_w},\ \frac{\bar{x} - LIE}{3\,\hat{\sigma}_w}\right)`,
     label: 'Cpk',
     what: 'A capacidade real de curto prazo: como o Cp, mas penaliza o processo descentrado, olhando o limite mais próximo da média.',
-    use: 'Cpk ≥ 1,33 indica processo capaz; entre 1 e 1,33, marginal; abaixo de 1, incapaz. Funciona com apenas um limite.',
+    use: 'Cpk ≥ 1,33 indica processo capaz; entre 1 e 1,33, aceitável; abaixo de 1, incapaz. Funciona com apenas um limite.',
     help: 'Menor distância da média a um limite, medida em 3σ de curto prazo.',
   },
   pp: {
@@ -201,22 +201,123 @@ export const STATS: Record<string, { label: string; what: string; use: string; h
     use: 'Traduz a fração fora da especificação para uma escala fácil de comparar com metas de qualidade.',
     help: 'Fração esperada fora da especificação multiplicada por 1.000.000.',
   },
+  mode: {
+    formula: String.raw`Mo = \text{valor de maior frequência}`,
+    label: 'moda',
+    what: 'O valor que mais se repete. Os dados podem ser amodais, modais, bimodais ou multimodais.',
+    use: 'Aponta o valor típico mais frequente. Em dados assimétricos à direita, costuma valer Mo < mediana < média.',
+    help: 'Valor com maior número de repetições. Se todos se repetem igualmente, não há moda.',
+  },
+  meanDev: {
+    formula: String.raw`DM = \frac{\sum |x_i-\bar{x}|}{n}`,
+    label: 'desvio médio',
+    what: 'A distância média dos valores até a média, sem considerar o sinal.',
+    use: 'Mede a dispersão de forma direta, na mesma unidade dos dados.',
+    help: 'Média das diferenças absolutas entre cada valor e a média.',
+  },
+  cv: {
+    formula: String.raw`CV = \frac{s}{|\bar{x}|}`,
+    label: 'coef. de variação',
+    what: 'O desvio padrão como porcentagem da média.',
+    use: 'Compara a variabilidade de conjuntos com unidades ou médias diferentes.',
+    help: 'Desvio padrão dividido pelo valor absoluto da média.',
+  },
+  sigmaLevel: {
+    formula: String.raw`Z = 3 \times C_{pk}`,
+    label: 'nível sigma',
+    what: 'Quantos desvios padrão (de curto prazo) cabem entre a média e o limite de especificação mais próximo.',
+    use: 'Quanto maior, menos peças fora. Cpk 1,33 equivale a 4 sigma; 2,0 a 6 sigma.',
+    help: 'Três vezes o Cpk.',
+  },
+  inExp: {
+    formula: String.raw`P(\text{dentro}) = 1 - P(\text{fora})`,
+    label: 'dentro da espec. (esperado)',
+    what: 'A fração esperada de peças dentro dos limites, segundo a normal ajustada.',
+    use: 'É o rendimento esperado do processo.',
+    help: '1 menos a fração esperada fora da especificação.',
+  },
+  n0: {
+    formula: String.raw`n_0 = \frac{z^2\,p\,(1-p)}{e^2} \quad\text{ou}\quad n_0 = \left(\frac{z\,\sigma}{E}\right)^2`,
+    label: 'n₀ (população infinita)',
+    what: 'O tamanho de amostra antes de considerar o tamanho da população.',
+    use: 'Primeiro passo do cálculo da amostra.',
+    help: 'Proporção: z²·p·(1 − p)/e². Média: (z·σ/E)².',
+  },
+  nSample: {
+    formula: String.raw`n = \left\lceil \frac{n_0}{1 + \frac{n_0 - 1}{N}} \right\rceil`,
+    label: 'tamanho da amostra',
+    what: 'A quantidade mínima de elementos a coletar para a margem de erro e a confiança desejadas.',
+    use: 'Planeja a coleta antes de gastar tempo e dinheiro. Reduzir o erro ou aumentar a confiança exige mais elementos.',
+    help: 'Corrige n₀ para população finita (se N for conhecido) e arredonda para cima.',
+  },
+  crit: {
+    formula: String.raw`z_{\alpha/2} \quad\text{ou}\quad t_{\alpha/2,\;n-1}`,
+    label: 'valor crítico',
+    what: 'O ponto da distribuição z ou t que separa a região de confiança das caudas.',
+    use: 'Define a largura do intervalo e a região de rejeição do teste.',
+    help: 'z pela tabela (1,65; 1,96; 2,58 para 90, 95 e 99%) ou t de Student com os graus de liberdade.',
+  },
+  margin: {
+    formula: String.raw`E = c \cdot \frac{s}{\sqrt{n}}`,
+    label: 'margem de erro',
+    what: 'Quanto a média verdadeira pode estar acima ou abaixo da média da amostra, na confiança escolhida.',
+    use: 'Expressa a precisão da estimativa. Diminui com amostras maiores.',
+    help: 'Valor crítico × desvio / √n (σ se conhecido). Com n/N ≥ 5%, multiplica por √((N − n)/(N − 1)).',
+  },
+  ciLow: {
+    formula: String.raw`\bar{x} - E`,
+    label: 'limite inferior do IC',
+    what: 'O início do intervalo de confiança da média.',
+    use: 'Com o limite superior, delimita onde se espera que esteja a média da população.',
+    help: 'Média menos a margem de erro.',
+  },
+  ciHigh: {
+    formula: String.raw`\bar{x} + E`,
+    label: 'limite superior do IC',
+    what: 'O fim do intervalo de confiança da média.',
+    use: 'Com o limite inferior, delimita onde se espera que esteja a média da população.',
+    help: 'Média mais a margem de erro.',
+  },
+  stat: {
+    formula: String.raw`t = \frac{\bar{x} - \mu_0}{s/\sqrt{n}}`,
+    label: 'estatística do teste (z ou t)',
+    what: 'A distância entre o observado e a hipótese nula, medida em erros padrão.',
+    use: 'Quanto mais longe de zero, mais forte a evidência contra H₀.',
+    help: 'Uma amostra: (x̄ − μ₀)/(s/√n); com σ conhecido usa-se z. Duas: diferença das médias sobre o erro padrão combinado.',
+  },
+  df: {
+    formula: String.raw`gl = n - 1`,
+    label: 'graus de liberdade',
+    what: 'O parâmetro que define qual curva t de Student usar.',
+    use: 'Quanto maior, mais a curva t se parece com a normal.',
+    help: 'n − 1 (uma amostra ou pareada); n₁ + n₂ − 2 (duas independentes).',
+  },
+  pTest: {
+    formula: String.raw`p = 2\,P(T > |t|)`,
+    label: 'valor-p do teste',
+    what: 'A probabilidade de um resultado tão extremo quanto o observado, se H₀ fosse verdadeira.',
+    use: 'Se p < α, rejeita-se H₀; caso contrário, não há evidência para rejeitá-la.',
+    help: 'Área da(s) cauda(s) além da estatística do teste, conforme a hipótese alternativa.',
+  },
 }
 
-/** Documentation sections, in reading order (every catalog key appears once). */
-export const GROUPS: { title: string; icon: string; keys: string[] }[] = [
-  { title: 'Contagem e extremos', icon: '🔢', keys: ['n', 'min', 'max'] },
-  { title: 'Tendência central', icon: '🎯', keys: ['mean', 'median'] },
-  { title: 'Posição e dispersão', icon: '📏', keys: ['q1', 'q3', 'iqr', 'outliers', 'sd', 'variance'] },
-  { title: 'Forma da distribuição', icon: '🏔️', keys: ['skew', 'kurt'] },
-  { title: 'Histograma', icon: '📊', keys: ['binWidth', 'bins'] },
-  { title: 'Teste de normalidade', icon: '🧪', keys: ['r', 'ad', 'p', 'outside'] },
-  { title: 'Capacidade do processo', icon: '🏭', keys: ['spec', 'sigmaWithin', 'cp', 'cpk', 'pp', 'ppk', 'outObs', 'outExp', 'ppm'] },
+/** Documentation sections, grouped by course unit, in reading order (every catalog key appears once). */
+export const GROUPS: { unit: number; title: string; icon: string; keys: string[] }[] = [
+  { unit: 1, title: 'Contagem e extremos', icon: '🔢', keys: ['n', 'min', 'max'] },
+  { unit: 1, title: 'Tendência central', icon: '🎯', keys: ['mean', 'median', 'mode'] },
+  { unit: 1, title: 'Posição e dispersão', icon: '📏', keys: ['q1', 'q3', 'iqr', 'outliers', 'meanDev', 'variance', 'sd', 'cv'] },
+  { unit: 2, title: 'Histograma', icon: '📊', keys: ['binWidth', 'bins'] },
+  { unit: 3, title: 'Forma da distribuição', icon: '🏔️', keys: ['skew', 'kurt'] },
+  { unit: 3, title: 'Teste de normalidade', icon: '🧪', keys: ['r', 'ad', 'p', 'outside'] },
+  { unit: 3, title: 'Capacidade do processo', icon: '🏭', keys: ['spec', 'sigmaWithin', 'cp', 'cpk', 'sigmaLevel', 'pp', 'ppk', 'outObs', 'inExp', 'outExp', 'ppm'] },
+  { unit: 4, title: 'Amostragem', icon: '🎲', keys: ['n0', 'nSample'] },
+  { unit: 4, title: 'Intervalo de confiança', icon: '↔️', keys: ['crit', 'margin', 'ciLow', 'ciHigh'] },
+  { unit: 4, title: 'Teste de hipóteses', icon: '⚖️', keys: ['stat', 'df', 'pTest'] },
 ]
 
 export function formatStat(key: string, v: number) {
-  if (key === 'p') return v < 0.001 ? '< 0.001' : v.toFixed(3)
-  if (key === 'outObs' || key === 'outExp') return `${(v * 100).toFixed(2)}%`
+  if (key === 'p' || key === 'pTest') return v < 0.001 ? '< 0.001' : v.toFixed(3)
+  if (key === 'outObs' || key === 'outExp' || key === 'inExp' || key === 'cv') return `${(v * 100).toFixed(2)}%`
   if (key === 'ppm') return String(Math.round(v))
   return String(+v.toFixed(4))
 }

@@ -1,3 +1,4 @@
+import { spread, sturges } from '#/shared/describe'
 import { normCdf } from '#/shared/normal'
 
 const SQRT_2PI = Math.sqrt(2 * Math.PI)
@@ -23,7 +24,7 @@ export function computeDistribution(values: number[], bins?: number) {
   const kurt = s.reduce((a, b) => a + ((b - mean) / sd) ** 4, 0) / n - 3 // excess kurtosis
 
   // empirical density: bars whose total area is 1, comparable with the curve
-  const k = bins || Math.ceil(Math.log2(n) + 1) // Sturges' rule
+  const k = bins || sturges(n)
   const width = (max - min) / k
   const counts = new Array<number>(k).fill(0)
   for (const v of values) counts[Math.min(k - 1, Math.floor((v - min) / width))]++
@@ -49,7 +50,7 @@ export function computeDistribution(values: number[], bins?: number) {
     expected: EXPECTED[i],
   }))
 
-  return { bars, curve, rules, coverage, values, stats: { n, min, max, mean, median: q(0.5), q1: q(0.25), q3: q(0.75), sd, variance, skew, kurt, binWidth: width, bins: k } }
+  return { bars, curve, rules, coverage, values, stats: { n, min, max, mean, median: q(0.5), q1: q(0.25), q3: q(0.75), sd, ...spread(values, mean, sd), skew, kurt, binWidth: width, bins: k } }
 }
 
 /** P(a < X < b) under the fitted normal and in the data; an empty bound means unbounded. */

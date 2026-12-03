@@ -1,3 +1,5 @@
+import { confidenceInterval, oneSampleTest, sampleSize } from '#/shared/inference'
+import { modeKind, modes } from '#/shared/describe'
 import { computeBoxPlot } from '../box-plot/domain'
 import { computeHistogram } from '../histogram/domain'
 import { computeNormalProbability } from '../normal-probability/domain'
@@ -11,7 +13,8 @@ const terms = (a: number[], sep: string, fn: (v: number) => string = f) =>
 /** Every statistic of the app for one dataset, in the shape the worked examples need. */
 export function computeAllStats(values: number[], bins: number, lie?: number, lse?: number) {
   if (values.length < 2) return null
-  const h = computeHistogram(values, bins).stats
+  const hist = computeHistogram(values, bins)
+  const h = hist.stats
   const box = computeBoxPlot([{ label: '', values }]).summaries[0]
   const np = values.length >= 3 ? computeNormalProbability(values) : null
   const s = [...values].sort((a, b) => a - b)
@@ -24,7 +27,7 @@ export function computeAllStats(values: number[], bins: number, lie?: number, ls
   } catch {
     // sd = 0 or inverted limits: capability examples are simply unavailable
   }
-  return { ...h, variance: h.sd ** 2, iqr: box.iqr, outliers: box.outliers, np, s, manualBins: bins > 0, cap, spec, specGiven: given, values }
+  return { ...h, modes: hist.modes, iqr: box.iqr, outliers: box.outliers, np, s, manualBins: bins > 0, cap, spec, specGiven: given, values }
 }
 
 type All = NonNullable<ReturnType<typeof computeAllStats>>
@@ -90,7 +93,7 @@ export function statExample(key: string, a: All): string | null {
     case 'bins':
       return a.manualBins
         ? `k = ${a.bins}\\quad\\text{(definido por você; com 0 usa-se Sturges)}`
-        : `k = \\lceil \\log_2 ${n} + 1 \\rceil = \\lceil ${f(Math.log2(n) + 1)} \\rceil = ${a.bins}`
+        : `k = 1 + 3.3 \\log_{10} ${n} = ${f(1 + 3.3 * Math.log10(n))} \\approx ${a.bins}`
     case 'r':
     case 'ad':
     case 'p':
@@ -112,6 +115,47 @@ export function statExample(key: string, a: All): string | null {
       }
       return `\\text{limite}_i = \\bar{x} + s\\,z_i \\pm 1.96\\cdot ${f(sd)}\\cdot\\frac{\\sqrt{1+z_i^2/2}}{\\sqrt{${n}}}\n\\text{pontos fora: } ${st.outside} \\text{ de } ${n}`
     }
+    case 'mode': {
+      const m = modes(s)
+      return `${sorted}\n${m.length ? `Mo = ${terms(m, ',\\ ')}` : '\\text{nenhum valor se destaca}'}\\quad\\text{(${modeKind(m)})}`
+    }
+    case 'meanDev': {
+      const total = s.reduce((x, y) => x + Math.abs(y - mean), 0)
+      return `\\bar{x} = ${f(mean)}\nDM = \\frac{${terms(s, '+', (v) => `|${f(v)}-${f(mean)}|`)}}{${n}} = \\frac{${f(total)}}{${n}} = ${f(total / n)}`
+    }
+    case 'cv':
+      return mean === 0 ? '\\text{Média zero: o CV não é definido.}' : `CV = \\frac{${f(sd)}}{|${f(mean)}|} = ${f((sd / Math.abs(mean)) * 100)}\\%`
+    case 'n0':
+    case 'nSample': {
+      // sample size is planned before collecting data, so the example is fixed
+      const r = sampleSize({ confidence: 0.95, p: 0.5, e: 0.05, N: 1000 })
+      const first = `n_0 = \\frac{1.96^2 \\cdot 0.5 \\cdot 0.5}{0.05^2} = ${f(r.n0)}`
+      return `\\text{Exemplo: 95\\%, p = 0,5, erro de 5\\%, N = 1000}\n${first}${key === 'nSample' ? `\nn = \\left\\lceil \\frac{${f(r.n0)}}{1 + \\frac{${f(r.n0)} - 1}{1000}} \\right\\rceil = ${r.n}` : ''}`
+    }
+    case 'crit':
+    case 'margin':
+    case 'ciLow':
+    case 'ciHigh':
+    case 'df': {
+      const ci = confidenceInterval({ n, mean, sd }, 0.95)
+      const lines = [`gl = ${n} - 1 = ${n - 1}`]
+      if (key !== 'df') lines.push(`t_{0.025,\\;${n - 1}} = ${f(ci.crit)}\\quad\\text{(95\\% de confiança)}`)
+      if (key !== 'df' && key !== 'crit') lines.push(`E = ${f(ci.crit)} \\cdot \\frac{${f(sd)}}{\\sqrt{${n}}} = ${f(ci.margin)}`)
+      if (key === 'ciLow') lines.push(`${f(mean)} - ${f(ci.margin)} = ${f(ci.low)}`)
+      if (key === 'ciHigh') lines.push(`${f(mean)} + ${f(ci.margin)} = ${f(ci.high)}`)
+      return lines.join('\n')
+    }
+    case 'stat':
+    case 'pTest': {
+      if (sd === 0) return '\\text{Sem variação nos dados: não é possível testar.}'
+      const mu0 = Math.round(a.median)
+      const t = oneSampleTest({ n, mean, sd }, mu0, 0.05, 'two')
+      const lines = [`\\text{Exemplo: } H_0\\text{: } \\mu = ${mu0}`, `t = \\frac{${f(mean)} - ${mu0}}{${f(sd)}/\\sqrt{${n}}} = ${f(t.stat)}`]
+      if (key === 'pTest') lines.push(`p = ${f(t.p)}`, t.reject ? '\\text{p < 0,05: rejeita } H_0' : '\\text{p ≥ 0,05: não rejeita } H_0')
+      return lines.join('\n')
+    }
+    case 'sigmaLevel':
+    case 'inExp':
     case 'spec':
     case 'sigmaWithin':
     case 'cp':
@@ -164,6 +208,10 @@ function capabilityExample(key: string, a: All): string {
       return lie !== null && lse !== null ? [...note, lim, indexLines('P', sd, 's')[0]].join('\n') : '\\text{O Pp exige os dois limites (LIE e LSE).}'
     case 'ppk':
       return [...note, lim, `s = ${f(sd)}`, ...indexLines('P', sd, 's').slice(lie !== null && lse !== null ? 1 : 0), `P_{pk} = \\min(\\dots) = ${f(st.ppk)}`].join('\n')
+    case 'sigmaLevel':
+      return [...note, lim, `C_{pk} = ${f(st.cpk)}`, `Z = 3 \\times ${f(st.cpk)} = ${f(st.sigmaLevel)}`].join('\n')
+    case 'inExp':
+      return [...note, lim, `1 - ${f(st.outExp)} = ${f(st.inExp)} = ${f(st.inExp * 100)}\\%`].join('\n')
     case 'outObs': {
       const k = Math.round(st.outObs * n)
       return [...note, lim, `\\frac{${k}}{${n}} = ${f(st.outObs)} = ${f(st.outObs * 100)}\\%`].join('\n')

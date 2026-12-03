@@ -11,10 +11,13 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BoxPlotRouteImport } from './routes/box-plot'
+import { Route as ConfidenceIntervalRouteImport } from './routes/confidence-interval'
 import { Route as HistogramRouteImport } from './routes/histogram'
+import { Route as HypothesisTestRouteImport } from './routes/hypothesis-test'
 import { Route as NormalProbabilityRouteImport } from './routes/normal-probability'
 import { Route as ProbabilityDistributionRouteImport } from './routes/probability-distribution'
 import { Route as ProcessCapabilityRouteImport } from './routes/process-capability'
+import { Route as SampleSizeRouteImport } from './routes/sample-size'
 import { Route as GlossaryIndexRouteImport } from './routes/glossary.index'
 import { Route as GlossaryStatRouteImport } from './routes/glossary.$stat'
 
@@ -28,9 +31,19 @@ const BoxPlotRoute = BoxPlotRouteImport.update({
   path: '/box-plot',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConfidenceIntervalRoute = ConfidenceIntervalRouteImport.update({
+  id: '/confidence-interval',
+  path: '/confidence-interval',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const HistogramRoute = HistogramRouteImport.update({
   id: '/histogram',
   path: '/histogram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HypothesisTestRoute = HypothesisTestRouteImport.update({
+  id: '/hypothesis-test',
+  path: '/hypothesis-test',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NormalProbabilityRoute = NormalProbabilityRouteImport.update({
@@ -48,6 +61,11 @@ const ProcessCapabilityRoute = ProcessCapabilityRouteImport.update({
   path: '/process-capability',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SampleSizeRoute = SampleSizeRouteImport.update({
+  id: '/sample-size',
+  path: '/sample-size',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GlossaryIndexRoute = GlossaryIndexRouteImport.update({
   id: '/glossary/',
   path: '/glossary/',
@@ -62,20 +80,26 @@ const GlossaryStatRoute = GlossaryStatRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/box-plot': typeof BoxPlotRoute
+  '/confidence-interval': typeof ConfidenceIntervalRoute
   '/histogram': typeof HistogramRoute
+  '/hypothesis-test': typeof HypothesisTestRoute
   '/normal-probability': typeof NormalProbabilityRoute
   '/probability-distribution': typeof ProbabilityDistributionRoute
   '/process-capability': typeof ProcessCapabilityRoute
+  '/sample-size': typeof SampleSizeRoute
   '/glossary/$stat': typeof GlossaryStatRoute
   '/glossary/': typeof GlossaryIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/box-plot': typeof BoxPlotRoute
+  '/confidence-interval': typeof ConfidenceIntervalRoute
   '/histogram': typeof HistogramRoute
+  '/hypothesis-test': typeof HypothesisTestRoute
   '/normal-probability': typeof NormalProbabilityRoute
   '/probability-distribution': typeof ProbabilityDistributionRoute
   '/process-capability': typeof ProcessCapabilityRoute
+  '/sample-size': typeof SampleSizeRoute
   '/glossary/$stat': typeof GlossaryStatRoute
   '/glossary': typeof GlossaryIndexRoute
 }
@@ -83,10 +107,13 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/box-plot': typeof BoxPlotRoute
+  '/confidence-interval': typeof ConfidenceIntervalRoute
   '/histogram': typeof HistogramRoute
+  '/hypothesis-test': typeof HypothesisTestRoute
   '/normal-probability': typeof NormalProbabilityRoute
   '/probability-distribution': typeof ProbabilityDistributionRoute
   '/process-capability': typeof ProcessCapabilityRoute
+  '/sample-size': typeof SampleSizeRoute
   '/glossary/$stat': typeof GlossaryStatRoute
   '/glossary/': typeof GlossaryIndexRoute
 }
@@ -95,30 +122,39 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/box-plot'
+    | '/confidence-interval'
     | '/histogram'
+    | '/hypothesis-test'
     | '/normal-probability'
     | '/probability-distribution'
     | '/process-capability'
+    | '/sample-size'
     | '/glossary/$stat'
     | '/glossary/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/box-plot'
+    | '/confidence-interval'
     | '/histogram'
+    | '/hypothesis-test'
     | '/normal-probability'
     | '/probability-distribution'
     | '/process-capability'
+    | '/sample-size'
     | '/glossary/$stat'
     | '/glossary'
   id:
     | '__root__'
     | '/'
     | '/box-plot'
+    | '/confidence-interval'
     | '/histogram'
+    | '/hypothesis-test'
     | '/normal-probability'
     | '/probability-distribution'
     | '/process-capability'
+    | '/sample-size'
     | '/glossary/$stat'
     | '/glossary/'
   fileRoutesById: FileRoutesById
@@ -126,10 +162,13 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BoxPlotRoute: typeof BoxPlotRoute
+  ConfidenceIntervalRoute: typeof ConfidenceIntervalRoute
   HistogramRoute: typeof HistogramRoute
+  HypothesisTestRoute: typeof HypothesisTestRoute
   NormalProbabilityRoute: typeof NormalProbabilityRoute
   ProbabilityDistributionRoute: typeof ProbabilityDistributionRoute
   ProcessCapabilityRoute: typeof ProcessCapabilityRoute
+  SampleSizeRoute: typeof SampleSizeRoute
   GlossaryStatRoute: typeof GlossaryStatRoute
   GlossaryIndexRoute: typeof GlossaryIndexRoute
 }
@@ -150,11 +189,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BoxPlotRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/confidence-interval': {
+      id: '/confidence-interval'
+      path: '/confidence-interval'
+      fullPath: '/confidence-interval'
+      preLoaderRoute: typeof ConfidenceIntervalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/histogram': {
       id: '/histogram'
       path: '/histogram'
       fullPath: '/histogram'
       preLoaderRoute: typeof HistogramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hypothesis-test': {
+      id: '/hypothesis-test'
+      path: '/hypothesis-test'
+      fullPath: '/hypothesis-test'
+      preLoaderRoute: typeof HypothesisTestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/normal-probability': {
@@ -178,6 +231,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProcessCapabilityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sample-size': {
+      id: '/sample-size'
+      path: '/sample-size'
+      fullPath: '/sample-size'
+      preLoaderRoute: typeof SampleSizeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/glossary/': {
       id: '/glossary/'
       path: '/glossary'
@@ -198,10 +258,13 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BoxPlotRoute: BoxPlotRoute,
+  ConfidenceIntervalRoute: ConfidenceIntervalRoute,
   HistogramRoute: HistogramRoute,
+  HypothesisTestRoute: HypothesisTestRoute,
   NormalProbabilityRoute: NormalProbabilityRoute,
   ProbabilityDistributionRoute: ProbabilityDistributionRoute,
   ProcessCapabilityRoute: ProcessCapabilityRoute,
+  SampleSizeRoute: SampleSizeRoute,
   GlossaryStatRoute: GlossaryStatRoute,
   GlossaryIndexRoute: GlossaryIndexRoute,
 }

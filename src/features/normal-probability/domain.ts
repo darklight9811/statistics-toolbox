@@ -1,3 +1,4 @@
+import { spread } from '#/shared/describe'
 import { normCdf } from '#/shared/normal'
 
 /** Inverse standard normal CDF (Acklam's rational approximation, rel. error < 1.2e-9). */
@@ -68,6 +69,6 @@ export function computeNormalProbability(values: number[]) {
     fit: zs.map((z) => ({ x: mean + sd * z, z })),
     lower,
     upper,
-    stats: { n, min: x[0], max: x[n - 1], mean, median: q(0.5), q1: q(0.25), q3: q(0.75), sd, skew, kurt, r, ad: ad.a2, p: ad.p, outside },
+    stats: { n, min: x[0], max: x[n - 1], mean, median: q(0.5), q1: q(0.25), q3: q(0.75), sd, ...spread(x, mean, sd), skew, kurt, r, ad: ad.a2, p: ad.p, outside },
   }
 }

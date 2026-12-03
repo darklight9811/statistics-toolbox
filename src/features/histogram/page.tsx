@@ -9,6 +9,8 @@ import { parseNumbers } from '../dataset-input/parse'
 import { ExportableChart } from '../dataset-input/exportable-chart'
 import { useEntryValue } from '../dataset-input/runs'
 import { ToolLayout, card } from '../dataset-input/tool-layout'
+import { kurtKind, modeKind, skewKind } from '#/shared/describe'
+import { StatHint } from '../stats-card/stat-hint'
 import { StatsCard } from '../stats-card/stats-card'
 import { statRows } from '../stats-card/catalog'
 import { computeHistogram } from './domain'
@@ -35,11 +37,27 @@ export function HistogramPage() {
       defineChart({
         marks: [
           barY(result.data.bins, { x: 'label', y: 'count' }),
+          // frequency polygon: joins the midpoints of the bar tops
+          lineY(result.data.bins, { x: 'label', y: 'count', stroke: '#16a34a', strokeWidth: 2, points: true }),
           lineY(result.data.bins, { x: 'label', y: 'normal', stroke: '#dc2626', strokeWidth: 2, points: true }),
         ],
         scales: {
           x: { scale: () => scaleBand().padding(0), axis: { label: 'Valor' } },
           y: { scale: scaleLinear, nice: true, grid: true, axis: { label: 'Contagem' } },
+        },
+        tooltip,
+      }),
+    [result.data],
+  )
+
+  const ogive = useMemo(
+    () =>
+      result.data &&
+      defineChart({
+        marks: [lineY(result.data.bins, { x: 'label', y: 'cumFreq', stroke: '#4f46e5', strokeWidth: 2, points: true })],
+        scales: {
+          x: { scale: () => scaleBand().padding(0), axis: { label: 'Classe' } },
+          y: { scale: scaleLinear, nice: true, grid: true, axis: { label: 'Frequência relativa acumulada' } },
         },
         tooltip,
       }),
@@ -73,8 +91,18 @@ export function HistogramPage() {
             <ExportableChart
               stats={statRows(result.data.stats)}
               title={name} fallbackName="histograma" definition={chart} height={300} ariaLabel="Histograma" />
+            <p className="mt-1 text-xs text-slate-500">Barras: frequência. Linha verde: polígono de frequência. Linha vermelha: normal ajustada.</p>
           </section>
           <StatsCard stats={result.data.stats} run={run} />
+          <section className={`${card} text-sm`}>
+            <p>
+              <StatHint k="mode" run={run} />: <strong className="font-mono">{result.data.modes.slice(0, 10).map(fmt).join(' ; ') || '—'}</strong>{' '}
+              ({modeKind(result.data.modes)})
+            </p>
+            <p>
+              Forma: {skewKind(result.data.stats.skew)}; curva {kurtKind(result.data.stats.kurt)}.
+            </p>
+          </section>
           <section className={`${card} overflow-x-auto p-0`}>
             <table className="w-full text-sm">
               <thead className="bg-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -82,6 +110,8 @@ export function HistogramPage() {
                   <th className="px-3 py-1.5">Classe</th>
                   <th className="px-3 py-1.5">Contagem</th>
                   <th className="px-3 py-1.5">Freq. relativa</th>
+                  <th className="px-3 py-1.5">Acumulada</th>
+                  <th className="px-3 py-1.5">Rel. acumulada</th>
                   <th className="px-3 py-1.5">Densidade</th>
                 </tr>
               </thead>
@@ -91,12 +121,20 @@ export function HistogramPage() {
                     <td className="px-3 py-1">{b.label}</td>
                     <td className="px-3 py-1">{b.count}</td>
                     <td className="px-3 py-1">{fmt(b.freq)}</td>
+                    <td className="px-3 py-1">{b.cum}</td>
+                    <td className="px-3 py-1">{fmt(b.cumFreq)}</td>
                     <td className="px-3 py-1">{fmt(b.density)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </section>
+          {ogive && (
+            <section className={card}>
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Ogiva (frequência relativa acumulada)</h2>
+              <ExportableChart title={name} fallbackName="ogiva" definition={ogive} height={240} ariaLabel="Ogiva" />
+            </section>
+          )}
         </>
       )}
     </ToolLayout>

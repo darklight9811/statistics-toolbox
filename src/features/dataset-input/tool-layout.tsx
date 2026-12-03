@@ -4,7 +4,7 @@ import { useLiveQuery } from '@tanstack/react-db'
 import { useEffect, useState, type ReactNode } from 'react'
 import { runsCollection } from './runs'
 import { BackupButtons } from './backup-buttons'
-import { TOOLS } from './tools'
+import { TOOLS, UNITS } from './tools'
 
 export const card = 'rounded-xl border border-slate-200 bg-white p-3 shadow-sm'
 /** Compact field used next to charts (range and limit inputs). */
@@ -45,15 +45,16 @@ export function ToolLayout({
   children,
 }: {
   title: string
-  value: Value
+  /** omit (with onSubmit) for tools that take no dataset */
+  value?: Value
   runId?: number
   /** ids ticked in the recent list; kept in the URL so they survive tool switches */
   selected?: number[]
   /** when given, recent entries get a checkbox (multi-entry tools) */
   onToggle?: (id: number) => void
   showBins?: boolean
-  submitLabel: string
-  onSubmit: (search: Search) => void
+  submitLabel?: string
+  onSubmit?: (search: Search) => void
   children: ReactNode
 }) {
   const { data: runs } = useLiveQuery((q) => q.from({ r: runsCollection }))
@@ -66,7 +67,7 @@ export function ToolLayout({
   }, [drawer])
 
   const form = useForm({
-    defaultValues: value,
+    defaultValues: value ?? { data: '', bins: 0, name: '' },
     onSubmit: ({ value }) => {
       // editing an open entry updates it; otherwise a new entry is created
       let id = runId
@@ -80,14 +81,14 @@ export function ToolLayout({
         id = Date.now()
         runsCollection.insert({ id, ...value })
       }
-      onSubmit({ run: id, sel: selected })
+      onSubmit?.({ run: id, sel: selected })
     },
   })
 
   // the entry may load after first render (localStorage) or change from outside: sync the form
   const loaded = runs.some((r) => r.id === runId)
   useEffect(() => {
-    form.reset(value)
+    if (value) form.reset(value)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId, loaded])
 
@@ -113,16 +114,19 @@ export function ToolLayout({
       />
       <nav
         aria-hidden={!drawer}
-        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 bg-white p-3 shadow-xl transition-transform ${drawer ? 'translate-x-0' : '-translate-x-full'}`}
+        className={`fixed inset-y-0 left-0 z-50 w-64 overflow-y-auto border-r border-slate-200 bg-white p-3 shadow-xl transition-transform ${drawer ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Gráficos</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Ferramentas</h2>
           <button type="button" aria-label="Fechar menu" className="text-slate-400 hover:text-slate-700" onClick={() => setDrawer(false)}>
             ×
           </button>
         </div>
+        {UNITS.filter((u) => TOOLS.some((t) => t.unit === u.id)).map((u) => (
+        <div key={u.id} className="mb-2">
+        <h3 className="mb-1 px-2 text-xs text-slate-400">{u.id}. {u.title}</h3>
         <ul className="flex flex-col gap-1 text-sm">
-          {TOOLS.map((t) => (
+          {TOOLS.filter((t) => t.unit === u.id).map((t) => (
             <li key={t.to}>
               {/* keeps the open entry while switching tools */}
               <Link
@@ -138,6 +142,8 @@ export function ToolLayout({
             </li>
           ))}
         </ul>
+        </div>
+        ))}
         <Link
           to="/"
           tabIndex={drawer ? 0 : -1}
@@ -149,6 +155,7 @@ export function ToolLayout({
       </nav>
 
       <div className="flex flex-col gap-3 p-3 lg:flex-row lg:items-start">
+        {value && (
         <aside className="w-full shrink-0 lg:sticky lg:top-3 lg:w-80">
           <div className={card}>
             <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -230,7 +237,7 @@ export function ToolLayout({
                       className={newBtn}
                       onClick={() => {
                         form.reset({ data: '', bins: 0, name: '' })
-                        onSubmit({ run: undefined, sel: selected })
+                        onSubmit?.({ run: undefined, sel: selected })
                       }}
                     >
                       <PlusIcon /> Novo
@@ -262,7 +269,7 @@ export function ToolLayout({
                         }`}
                         onClick={() => {
                           form.reset({ data: r.data, bins: r.bins, name: r.name ?? '' })
-                          onSubmit({ run: r.id, sel: selected })
+                          onSubmit?.({ run: r.id, sel: selected })
                         }}
                       >
                         {r.name || r.data.replace(/\s+/g, ' ')}
@@ -283,6 +290,7 @@ export function ToolLayout({
             <BackupButtons runs={runs} />
           </div>
         </aside>
+        )}
 
         <main className="flex min-w-0 flex-1 flex-col gap-3">{children}</main>
       </div>

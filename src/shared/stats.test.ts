@@ -7,6 +7,9 @@ import { computeBoxPlot } from '#/features/box-plot/domain'
 import { computeDistribution, computeRange } from '#/features/probability-distribution/domain'
 import { computeNormalProbability, invNorm } from '#/features/normal-probability/domain'
 import { computeHistogram } from '#/features/histogram/domain'
+import { confidenceInterval, oneSampleTest, pairedTest, sampleSize, summarize, twoSampleTest } from './inference'
+import { modes, sturges } from './describe'
+import { tCdf, tInv } from './t'
 import { normCdf } from './normal'
 
 describe('normal helpers', () => {
@@ -16,6 +19,45 @@ describe('normal helpers', () => {
   })
   it('invNorm inverts normCdf', () => {
     for (const p of [0.01, 0.25, 0.5, 0.9]) expect(normCdf(invNorm(p))).toBeCloseTo(p, 5)
+  })
+})
+
+describe('course conventions', () => {
+  it('Sturges as in the slides, and modes', () => {
+    expect(sturges(80)).toBe(7)
+    expect(modes([100, 90, 110, 100, 100, 2500])).toEqual([100])
+    expect(modes([1, 2, 3])).toEqual([])
+  })
+})
+
+describe('inference (examples from the course slides)', () => {
+  it('t distribution matches table values', () => {
+    expect(tInv(0.975, 9)).toBeCloseTo(2.262, 3)
+    expect(tCdf(0, 5)).toBeCloseTo(0.5, 9)
+    expect(tCdf(-2.776, 4)).toBeCloseTo(0.025, 4)
+  })
+  it('sample size', () => {
+    expect(sampleSize({ confidence: 0.95, sigma: 6250, e: 500 }).n).toBe(601)
+    expect(sampleSize({ confidence: 0.95, p: 0.5, e: 0.05 }).n).toBe(385)
+    expect(sampleSize({ confidence: 0.95, p: 0.5, e: 0.05, N: 1000 }).n).toBe(278)
+    expect(() => sampleSize({ confidence: 0.95, p: 2, e: 0.05 })).toThrow()
+  })
+  it('confidence interval', () => {
+    const r = confidenceInterval(summarize([9, 8, 12, 7, 9, 6, 11, 6, 10, 9]), 0.95)
+    expect(r.low).toBeCloseTo(7.267, 2)
+    expect(r.high).toBeCloseTo(10.133, 2)
+    expect(confidenceInterval({ n: 100, mean: 500, sd: 0 }, 0.95, 5).margin).toBeCloseTo(0.98, 6)
+  })
+  it('hypothesis tests reach the slide conclusions', () => {
+    expect(oneSampleTest(summarize([8.15, 9.02, 8.52, 8.95, 7.95]), 9, 0.05, 'two').reject).toBe(false)
+    expect(oneSampleTest({ n: 10, mean: 16.6, sd: 0 }, 15, 0.05, 'two', 2).reject).toBe(true)
+    const cans = oneSampleTest({ n: 64, mean: 1991, sd: 0 }, 2000, 0.05, 'two', 40)
+    expect(cans.p).toBeCloseTo(0.0719, 3)
+    expect(cans.reject).toBe(false)
+    const s = { n: 10, mean: 5, sd: 2 }
+    expect(twoSampleTest(s, s, 0.05, 'two').p).toBeCloseTo(1, 6)
+    expect(pairedTest([5, 6, 7, 9], [4, 4, 6, 7], 0.05, 'greater').reject).toBe(true)
+    expect(() => pairedTest([1, 2], [1], 0.05, 'two')).toThrow()
   })
 })
 

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { UNITS } from '../dataset-input/tools'
 import { GROUPS, STATS } from './catalog'
 
 const item = 'block rounded-lg px-2.5 py-1 text-sm text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700'
@@ -38,8 +39,13 @@ export function DocsLayout({ run, children }: { run?: number; children: ReactNod
           <Link to="/glossary" search={{ run }} className={item} activeProps={{ className: itemActive }} activeOptions={{ exact: true }}>
             📚 Visão geral
           </Link>
-          {GROUPS.map((g) => (
+          {GROUPS.map((g, i) => (
             <div key={g.title} className="mt-3">
+              {g.unit !== GROUPS[i - 1]?.unit && (
+                <div className="mb-2 border-t border-slate-200 px-2.5 pt-2 text-xs font-bold text-indigo-700">
+                  {g.unit}. {UNITS[g.unit - 1].title}
+                </div>
+              )}
               <h2 className="mb-1 flex items-center gap-1.5 px-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <span className="text-sm">{g.icon}</span>
                 {g.title}

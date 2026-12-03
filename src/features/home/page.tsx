@@ -1,9 +1,9 @@
 import { Link } from '@tanstack/react-router'
-import { TOOLS } from '../dataset-input/tools'
+import { TOOLS, UNITS } from '../dataset-input/tools'
 import { GROUPS, STATS } from '../stats-card/catalog'
 
 const SECTIONS = [
-  { id: 'ferramentas', label: 'Ferramentas' },
+  { id: 'ferramentas', label: 'Unidades' },
   { id: 'como-funciona', label: 'Como funciona' },
   { id: 'sobre', label: 'O que é' },
   { id: 'documentacao', label: 'Documentação' },
@@ -50,16 +50,31 @@ export function HomePage() {
         </section>
 
         <section id="ferramentas" className="scroll-mt-16 py-6">
-          <h2 className={h2}>🛠️ Ferramentas</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {TOOLS.map((t) => (
-              <Link key={t.to} to={t.to} className={`${cardCls} transition hover:border-indigo-300 hover:shadow-md`}>
-                <div className="text-2xl">{t.icon}</div>
-                <div className="mt-2 font-semibold">{t.label}</div>
-                <div className="text-sm text-slate-500">{t.desc}</div>
-              </Link>
-            ))}
-          </div>
+          <h2 className={h2}>🎓 Unidades do curso</h2>
+          {UNITS.map((u) => (
+            <div key={u.id} className="mt-5">
+              <h3 className="font-semibold">{u.id}. {u.title}</h3>
+              <p className="text-sm text-slate-500">{u.intro}</p>
+              <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                {TOOLS.filter((t) => t.unit === u.id).map((t) => (
+                  <Link key={t.to} to={t.to} className={`${cardCls} transition hover:border-indigo-300 hover:shadow-md`}>
+                    <div className="text-2xl">{t.icon}</div>
+                    <div className="mt-2 font-semibold">{t.label}</div>
+                    <div className="text-sm text-slate-500">{t.desc}</div>
+                  </Link>
+                ))}
+              </div>
+              <ul className="mt-2 flex flex-wrap gap-1.5 text-sm">
+                {GROUPS.filter((g) => g.unit === u.id).flatMap((g) => g.keys).map((k) => (
+                  <li key={k}>
+                    <Link to="/glossary/$stat" params={{ stat: k }} className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-indigo-700 transition hover:border-indigo-300">
+                      {STATS[k].label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </section>
 
         <section id="como-funciona" className="scroll-mt-16 py-6">
@@ -96,26 +111,6 @@ export function HomePage() {
             O significado de cada estatística, para que serve, como se calcula e um exemplo com os seus dados. Nas
             ferramentas, passe o mouse sobre o nome de uma estatística para ver o cálculo e clique para abrir o exemplo.
           </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {GROUPS.map((g) => (
-              <div key={g.title} className={cardCls}>
-                <div className="font-semibold">{g.icon} {g.title}</div>
-                <ul className="mt-2 flex flex-wrap gap-1.5 text-sm">
-                  {g.keys.map((k) => (
-                    <li key={k}>
-                      <Link
-                        to="/glossary/$stat"
-                        params={{ stat: k }}
-                        className="rounded-full border border-slate-200 px-2.5 py-0.5 text-indigo-700 transition hover:border-indigo-300 hover:bg-indigo-50"
-                      >
-                        {STATS[k].label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
         </section>
 
         <section id="codigo-aberto" className="scroll-mt-16 py-6">

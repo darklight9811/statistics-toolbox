@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useEffect, useMemo, useState } from 'react'
 import { parseNumbers } from '../dataset-input/parse'
+import { UNITS } from '../dataset-input/tools'
 import { useEntryValue } from '../dataset-input/runs'
 import { GROUPS, STATS } from './catalog'
 import { DocsLayout } from './docs-layout'
@@ -27,8 +28,13 @@ export function GlossaryIndexPage({ run }: { run?: number }) {
         Para cada estatística: o que é, para que serve, como se calcula e um exemplo passo a passo com os dados da entrada
         aberta. Nos gráficos, clique no nome de uma estatística para chegar aqui já com o exemplo dos seus dados.
       </p>
-      {GROUPS.map((g) => (
+      {GROUPS.map((g, i) => (
         <section key={g.title}>
+          {g.unit !== GROUPS[i - 1]?.unit && (
+            <p className="mt-10 text-sm font-bold uppercase tracking-wide text-indigo-700">
+              Unidade {g.unit}: {UNITS[g.unit - 1].title}
+            </p>
+          )}
           <h2 className={h2}>{g.icon} {g.title}</h2>
           <ul className="grid gap-2 sm:grid-cols-2">
             {g.keys.map((k) => (

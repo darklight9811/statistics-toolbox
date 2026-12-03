@@ -27,17 +27,17 @@ export function computeCapability(values: number[], bins: number, lie: number | 
   if (lie !== null || lse !== null) {
     if (within.p !== null) stats.cp = within.p
     stats.cpk = within.pk!
+    stats.sigmaLevel = 3 * within.pk!
     if (overall.p !== null) stats.pp = overall.p
     stats.ppk = overall.pk!
-    Object.assign(stats, { outObs, outExp, ppm: outExp * 1e6 })
+    Object.assign(stats, { outObs, inExp: 1 - outExp, outExp, ppm: outExp * 1e6 })
   }
   return { d, stats, lower, upper }
 }
 
-/** Verdict for a Cpk/Ppk value (usual industry thresholds). */
+/** Verdict for a Cpk/Ppk value (course thresholds). */
 export function verdict(cpk: number) {
-  if (cpk >= 1.67) return { label: 'Excelente', color: 'bg-green-100 text-green-800' }
   if (cpk >= 1.33) return { label: 'Capaz', color: 'bg-green-100 text-green-800' }
-  if (cpk >= 1) return { label: 'Marginal', color: 'bg-amber-100 text-amber-800' }
+  if (cpk >= 1) return { label: 'Aceitável', color: 'bg-amber-100 text-amber-800' }
   return { label: 'Incapaz', color: 'bg-red-100 text-red-800' }
 }
