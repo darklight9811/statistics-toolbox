@@ -1,5 +1,6 @@
-import { createCollection, useLiveQuery } from '@tanstack/react-db'
+import { createCollection, localStorageCollectionOptions, useLiveQuery } from '@tanstack/react-db'
 import { z } from 'zod'
+import { normalizeFolder } from './folders'
 import { readAll, writeAll } from './idb'
 
 export const RunSchema = z.object({
@@ -91,6 +92,20 @@ export const runsCollection = createCollection<Run, number>({
   onUpdate: persist,
   onDelete: persist,
 })
+
+/** Folders that exist on their own, so they can be empty. */
+export const foldersCollection = createCollection(
+  localStorageCollectionOptions({
+    storageKey: 'statistics-toolbox.folders',
+    getKey: (f: { path: string }) => f.path,
+    schema: z.object({ path: z.string() }),
+  }),
+)
+
+export function keepFolder(folder = '') {
+  const path = normalizeFolder(folder)
+  if (path && !foldersCollection.has(path)) foldersCollection.insert({ path })
+}
 
 /** Data of the entry open in the URL (`run`); empty when none. Keeps big datasets out of the URL. */
 export function useEntryValue(run?: number) {

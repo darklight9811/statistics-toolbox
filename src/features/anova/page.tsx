@@ -55,7 +55,7 @@ export function AnovaPage() {
           <Select label="Significância α" value={alpha} onChange={setAlpha} options={[['0.01', '1%'], ['0.05', '5%']]} />
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Um fator: salve cada nível como uma entrada (clique em "Novo" antes de digitar o próximo, senão o atual é substituído) e marque os grupos na lista (3 ou mais para a ANOVA fazer sentido). H₀: todas as médias são iguais; H₁: pelo menos uma difere. Supõe amostras independentes, normais e com variâncias iguais.
+          Um fator: salve cada nível como uma entrada (use "Nova entrada" antes de digitar o próximo, senão o atual é substituído) e marque os grupos na lista (3 ou mais para a ANOVA fazer sentido). H₀: todas as médias são iguais; H₁: pelo menos uma difere. Supõe amostras independentes, normais e com variâncias iguais.
         </p>
       </section>
       {result instanceof Error && <ErrorNote>{result.message}</ErrorNote>}

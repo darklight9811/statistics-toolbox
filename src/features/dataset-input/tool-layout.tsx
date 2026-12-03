@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { useLiveQuery } from '@tanstack/react-db'
 import { useEffect, useState, type ReactNode } from 'react'
-import { runsCollection } from './runs'
+import { foldersCollection, keepFolder, runsCollection, type Run } from './runs'
 import { BackupButtons } from './backup-buttons'
 import { EntryList } from './entry-list'
 import { folderTree, normalizeFolder, type Folder } from './folders'
@@ -60,7 +60,14 @@ export function ToolLayout({
   children: ReactNode
 }) {
   const { data: runs } = useLiveQuery((q) => q.from({ r: runsCollection }))
+  const { data: folderRows } = useLiveQuery((q) => q.from({ f: foldersCollection }))
+  const folders = folderRows.map((f) => f.path)
   const [drawer, setDrawer] = useState(false)
+  // sidebar content: the tree of saved structures, or the form that creates/changes one
+  const [tab, setTab] = useState<'files' | 'editor'>()
+  const shown = tab ?? (runs.length || folders.length ? 'files' : 'editor')
+  // folder a new entry starts in
+  const [newFolder, setNewFolder] = useState('')
   useEffect(() => {
     if (!drawer) return
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setDrawer(false)
@@ -70,7 +77,7 @@ export function ToolLayout({
 
   // folder and source belong to the open entry; pages only deal with the data itself
   const entry = runs.find((r) => r.id === runId)
-  const initial = { ...(value ?? { data: '', bins: 0, name: '' }), folder: entry?.folder ?? '', source: entry?.source ?? '' }
+  const initial = { ...(value ?? { data: '', bins: 0, name: '' }), folder: entry?.folder ?? newFolder, source: entry?.source ?? '' }
   const folderPaths = (f: Folder): string[] => f.folders.flatMap((c) => [c.path, ...folderPaths(c)])
   const form = useForm({
     defaultValues: initial,
@@ -86,6 +93,9 @@ export function ToolLayout({
         id = Date.now()
         runsCollection.insert({ id, ...fields })
       }
+      keepFolder(entry?.folder) // moving an entry out leaves its old directory in place
+      keepFolder(fields.folder)
+      setTab('editor')
       onSubmit?.({ run: id, sel: selected })
     },
   })
@@ -95,7 +105,18 @@ export function ToolLayout({
   useEffect(() => {
     if (value) form.reset(initial)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, loaded, entry?.folder])
+  }, [runId, loaded, entry?.folder, newFolder])
+
+  const open = (r: Run) => {
+    form.reset({ data: r.data, bins: r.bins, name: r.name ?? '', folder: r.folder ?? '', source: r.source ?? '' })
+    onSubmit?.({ run: r.id, sel: selected })
+  }
+  const startNew = (folder: string) => {
+    setNewFolder(folder)
+    form.reset({ data: '', bins: 0, name: '', source: '', folder })
+    setTab('editor')
+    onSubmit?.({ run: undefined, sel: selected })
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -163,9 +184,21 @@ export function ToolLayout({
         {value && (
         <aside className="w-full shrink-0 lg:sticky lg:top-3 lg:w-80">
           <div className={card}>
-            <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Dados
-            </h2>
+            <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium">
+              {([['files', '🗂️ Arquivos'], ['editor', runId === undefined ? '✏️ Criar' : '✏️ Editar']] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={shown === key}
+                  className={`flex-1 rounded-md px-2 py-1 transition ${shown === key ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                  onClick={() => setTab(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className={shown === 'editor' ? '' : 'hidden'}>
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -244,7 +277,7 @@ export function ToolLayout({
                   </form.Field>
                 ))}
                 <datalist id="entry-folders">
-                  {folderPaths(folderTree(runs)).map((p) => (
+                  {folderPaths(folderTree(runs, folders)).map((p) => (
                     <option key={p} value={p} />
                   ))}
                 </datalist>
@@ -253,46 +286,45 @@ export function ToolLayout({
                 {submitLabel}
               </button>
             </form>
-            {runs.length > 0 && (
-              <>
-                <div className="mb-3 mt-3 flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Entradas <span className="font-normal normal-case">({runs.length})</span>
-                  </h3>
-                  <span className="flex gap-1.5">
-                    <button
-                      type="button"
-                      className={newBtn}
-                      onClick={() => {
-                        // a new entry starts in the same folder
-                        form.reset({ data: '', bins: 0, name: '', source: '', folder: form.state.values.folder })
-                        onSubmit?.({ run: undefined, sel: selected })
-                      }}
-                    >
-                      <PlusIcon /> Novo
-                    </button>
-                    <button
-                      type="button"
-                      className={clearBtn}
-                      onClick={() => confirm('Remover todas as entradas?') && runsCollection.delete(runs.map((r) => r.id))}
-                    >
-                      <TrashIcon /> Limpar
-                    </button>
-                  </span>
-                </div>
-                <EntryList
-                  runs={runs}
-                  runId={runId}
-                  selected={selected}
-                  onSelect={onSelect}
-                  onOpen={(r) => {
-                    form.reset({ data: r.data, bins: r.bins, name: r.name ?? '', folder: r.folder ?? '', source: r.source ?? '' })
-                    onSubmit?.({ run: r.id, sel: selected })
-                  }}
-                />
-              </>
+            {runId !== undefined && (
+              <button type="button" className={`${newBtn} mt-2 w-full justify-center`} onClick={() => startNew(entry?.folder ?? '')}>
+                <PlusIcon /> Nova entrada
+              </button>
             )}
-            <BackupButtons runs={runs} />
+            </div>
+            <div className={shown === 'files' ? '' : 'hidden'}>
+              <EntryList
+                runs={runs}
+                folders={folders}
+                runId={runId}
+                selected={selected}
+                onSelect={onSelect}
+                // browsing keeps the tree in view; ✎ goes to the editor
+                onOpen={(r) => {
+                  setTab('files')
+                  open(r)
+                }}
+                onEdit={(r) => {
+                  setTab('editor')
+                  open(r)
+                }}
+                onNew={startNew}
+              />
+              {(runs.length > 0 || folders.length > 0) && (
+                <button
+                  type="button"
+                  className={`${clearBtn} mt-2 w-full justify-center`}
+                  onClick={() => {
+                    if (!confirm('Remover todas as entradas e pastas?')) return
+                    if (runs.length) runsCollection.delete(runs.map((r) => r.id))
+                    if (folders.length) foldersCollection.delete(folders)
+                  }}
+                >
+                  <TrashIcon /> Limpar tudo
+                </button>
+              )}
+              <BackupButtons runs={runs} folders={folders} />
+            </div>
           </div>
         </aside>
         )}

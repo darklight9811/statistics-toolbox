@@ -1,11 +1,11 @@
 import { z } from 'zod'
-import { RunSchema, runsCollection, type Run } from './runs'
+import { keepFolder, RunSchema, runsCollection, type Run } from './runs'
 
-const BackupSchema = z.object({ app: z.literal('statistics-toolbox'), version: z.literal(1), entries: z.array(RunSchema) })
+const BackupSchema = z.object({ app: z.literal('statistics-toolbox'), version: z.literal(1), entries: z.array(RunSchema), folders: z.array(z.string()).default([]) })
 
 /** JSON text of a backup file holding every entry. */
-export const serializeEntries = (entries: Run[]) =>
-  JSON.stringify({ app: 'statistics-toolbox', version: 1, entries }, null, 2)
+export const serializeEntries = (entries: Run[], folders: string[] = []) =>
+  JSON.stringify({ app: 'statistics-toolbox', version: 1, entries, folders }, null, 2)
 
 /** Restores entries from a backup file: same id replaces the entry, new ids are added. Throws on an invalid file. Returns how many were restored. */
 export async function importEntries(file: File) {
@@ -26,5 +26,6 @@ export async function importEntries(file: File) {
       : runsCollection.insert(e)
     await saved.when('settled')
   }
+  parsed.data.folders.forEach((f) => keepFolder(f))
   return parsed.data.entries.length
 }

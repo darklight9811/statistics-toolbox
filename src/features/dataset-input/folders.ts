@@ -6,13 +6,14 @@ export const normalizeFolder = (path: string) =>
 
 export type Folder = { name: string; path: string; entries: Run[]; folders: Folder[]; ids: number[] }
 
-/** Nested folders of the entries; the root holds those without a folder. `ids` includes subfolders. */
-export function folderTree(runs: Run[]): Folder {
+/** Nested folders of the entries plus the `empty` paths; the root holds entries without a folder. `ids` includes subfolders. */
+export function folderTree(runs: Run[], empty: string[] = []): Folder {
   const root: Folder = { name: '', path: '', entries: [], folders: [], ids: [] }
-  for (const r of runs) {
+  // walks to a path, creating what is missing and counting `id` on the way
+  const visit = (path: string, id?: number) => {
     let node = root
-    node.ids.push(r.id)
-    for (const name of normalizeFolder(r.folder ?? '').split('/').filter(Boolean)) {
+    if (id !== undefined) node.ids.push(id)
+    for (const name of normalizeFolder(path).split('/').filter(Boolean)) {
       let next = node.folders.find((f) => f.name === name)
       if (!next) {
         next = { name, path: node.path ? `${node.path}/${name}` : name, entries: [], folders: [], ids: [] }
@@ -20,10 +21,12 @@ export function folderTree(runs: Run[]): Folder {
         node.folders.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
       }
       node = next
-      node.ids.push(r.id)
+      if (id !== undefined) node.ids.push(id)
     }
-    node.entries.push(r)
+    return node
   }
+  for (const path of empty) visit(path)
+  for (const r of runs) visit(r.folder ?? '', r.id).entries.push(r)
   return root
 }
 

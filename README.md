@@ -120,7 +120,7 @@ src/
               defineChart({ marks, scales }) ─▶ <ExportableChart> + stats cards
 ```
 
-- **Entries** are `{ id: number, name?: string, data: string, bins: number, folder?: string, source?: string }`, id = `Date.now()`. `folder` is a `/`-separated path (`dataset-input/folders.ts`). Entries from the old `localStorage` key `histogram-runs` are copied to IndexedDB once; the old copy is kept.
+- **Entries** are `{ id: number, name?: string, data: string, bins: number, folder?: string, source?: string }`, id = `Date.now()`. `folder` is a `/`-separated path (`dataset-input/folders.ts`); `foldersCollection` (localStorage) lets folders exist while empty. The sidebar has two tabs: the directory tree (`entry-list.tsx`) and the create/edit form. Entries from the old `localStorage` key `histogram-runs` are copied to IndexedDB once; the old copy is kept.
 - **Large sets:** don't spread data into function arguments, and pass chart points through `shared/thin.ts`.
 - **Search params** (`searchSchema`): `run` = id of the open entry; `sel` = ids ticked for multi-entry tools (box-plot).
 - **Generate** updates the open entry (`run`) if there is one, otherwise inserts a new one. Clicking an entry opens it; **Novo** closes it; × removes one; **Limpar** removes all (with a confirm).
