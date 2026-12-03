@@ -290,7 +290,7 @@ export const STATS: Record<string, { label: string; what: string; use: string; h
     label: 'graus de liberdade',
     what: 'O parâmetro que define qual curva t de Student usar.',
     use: 'Quanto maior, mais a curva t se parece com a normal.',
-    help: 'n − 1 (uma amostra ou pareada); n₁ + n₂ − 2 (duas independentes).',
+    help: 'n − 1 (uma amostra ou pareada); n₁ + n₂ − 2 (duas independentes); (linhas − 1)·(colunas − 1) no qui-quadrado.',
   },
   pTest: {
     formula: String.raw`p = 2\,P(T > |t|)`,
@@ -298,6 +298,62 @@ export const STATS: Record<string, { label: string; what: string; use: string; h
     what: 'A probabilidade de um resultado tão extremo quanto o observado, se H₀ fosse verdadeira.',
     use: 'Se p < α, rejeita-se H₀; caso contrário, não há evidência para rejeitá-la.',
     help: 'Área da(s) cauda(s) além da estatística do teste, conforme a hipótese alternativa.',
+  },
+  s2e: {
+    formula: String.raw`S_e^2 = \frac{\sum n_j(\bar{x}_j - \bar{x})^2}{k-1}`,
+    label: 'variância entre grupos',
+    what: 'O quanto as médias dos grupos se afastam da média geral.',
+    use: 'Mede a variação que pode ser causada pelo fator estudado.',
+    help: 'Soma de n·(média do grupo − média geral)² dividida por k − 1.',
+  },
+  s2d: {
+    formula: String.raw`S_d^2 = \frac{\sum (n_j-1)\,s_j^2}{N-k}`,
+    label: 'variância dentro dos grupos',
+    what: 'A variação média dentro de cada grupo.',
+    use: 'Representa o acaso: a variação que existe mesmo sem efeito do fator.',
+    help: 'Média das variâncias dos grupos, ponderada pelos graus de liberdade.',
+  },
+  f: {
+    formula: String.raw`F = \frac{S_e^2}{S_d^2}`,
+    label: 'razão F',
+    what: 'A razão entre a variância entre grupos e a variância dentro deles.',
+    use: 'Quanto maior que 1, mais forte a evidência de que alguma média difere.',
+    help: 'Variância entre dividida pela variância dentro.',
+  },
+  fCrit: {
+    formula: String.raw`F_{\alpha}\,(k-1,\; N-k)`,
+    label: 'F tabelado',
+    what: 'O limite da distribuição F para a significância escolhida.',
+    use: 'Se o F calculado for maior, rejeita-se H₀.',
+    help: 'Tabela F com k − 1 e N − k graus de liberdade.',
+  },
+  q: {
+    formula: String.raw`q_{\alpha}\,(k,\; N-k)`,
+    label: 'q de Tukey',
+    what: 'O valor da amplitude studentizada usado no teste de Tukey.',
+    use: 'Define o tamanho da diferença mínima significativa.',
+    help: 'Tabelado em função de k grupos, N − k graus de liberdade e α.',
+  },
+  dms: {
+    formula: String.raw`DMS = q\,\sqrt{\frac{S_d^2}{n}}`,
+    label: 'DMS (diferença mínima significativa)',
+    what: 'A menor diferença entre duas médias considerada real pelo teste de Tukey.',
+    use: 'Mostra quais pares de grupos diferem depois que a ANOVA rejeita H₀.',
+    help: 'q · √(variância dentro / n). Com tamanhos diferentes: q · √((S²d/2)(1/n₁ + 1/n₂)).',
+  },
+  chi2: {
+    formula: String.raw`\chi^2 = \sum \frac{(O - E)^2}{E},\quad E = \frac{\text{total da linha} \times \text{total da coluna}}{\text{total geral}}`,
+    label: 'qui-quadrado (χ²)',
+    what: 'A distância entre as frequências observadas e as esperadas se não houvesse associação.',
+    use: 'Testa se duas variáveis categóricas estão associadas.',
+    help: 'Soma de (observado − esperado)² / esperado em todas as células.',
+  },
+  chiCrit: {
+    formula: String.raw`\chi^2_{\alpha}\,\left((l-1)(c-1)\right)`,
+    label: 'χ² tabelado',
+    what: 'O limite da distribuição qui-quadrado para a significância escolhida.',
+    use: 'Se o χ² calculado for maior, rejeita-se H₀.',
+    help: 'Tabela qui-quadrado com (linhas − 1)·(colunas − 1) graus de liberdade.',
   },
 }
 
@@ -313,6 +369,8 @@ export const GROUPS: { unit: number; title: string; icon: string; keys: string[]
   { unit: 4, title: 'Amostragem', icon: '🎲', keys: ['n0', 'nSample'] },
   { unit: 4, title: 'Intervalo de confiança', icon: '↔️', keys: ['crit', 'margin', 'ciLow', 'ciHigh'] },
   { unit: 4, title: 'Teste de hipóteses', icon: '⚖️', keys: ['stat', 'df', 'pTest'] },
+  { unit: 5, title: 'Análise de variância', icon: '🧮', keys: ['s2e', 's2d', 'f', 'fCrit', 'q', 'dms'] },
+  { unit: 5, title: 'Qui-quadrado', icon: '🔲', keys: ['chi2', 'chiCrit'] },
 ]
 
 export function formatStat(key: string, v: number) {

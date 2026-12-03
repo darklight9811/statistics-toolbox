@@ -1,3 +1,4 @@
+import { anova, chiSquare } from '#/shared/anova'
 import { confidenceInterval, oneSampleTest, sampleSize } from '#/shared/inference'
 import { modeKind, modes } from '#/shared/describe'
 import { computeBoxPlot } from '../box-plot/domain'
@@ -153,6 +154,36 @@ export function statExample(key: string, a: All): string | null {
       const lines = [`\\text{Exemplo: } H_0\\text{: } \\mu = ${mu0}`, `t = \\frac{${f(mean)} - ${mu0}}{${f(sd)}/\\sqrt{${n}}} = ${f(t.stat)}`]
       if (key === 'pTest') lines.push(`p = ${f(t.p)}`, t.reject ? '\\text{p < 0,05: rejeita } H_0' : '\\text{p ≥ 0,05: não rejeita } H_0')
       return lines.join('\n')
+    }
+    case 's2e':
+    case 's2d':
+    case 'f':
+    case 'fCrit':
+    case 'q':
+    case 'dms': {
+      // ANOVA needs several groups, so the example is fixed
+      const r = anova([[1, 2, 3], [2, 3, 4], [5, 6, 7]], 0.05)
+      const head = '\\text{Exemplo: grupos (1, 2, 3), (2, 3, 4) e (5, 6, 7)}'
+      const e = `S_e^2 = \\frac{${f(r.ssBetween)}}{${r.df1}} = ${f(r.s2e)}`
+      const d = `S_d^2 = \\frac{${f(r.ssWithin)}}{${r.df2}} = ${f(r.s2d)}`
+      const q = `q_{0.05}\\,(3,\\; ${r.df2}) = ${f(r.q)}`
+      const lines = {
+        s2e: [e],
+        s2d: [d],
+        f: [e, d, `F = \\frac{${f(r.s2e)}}{${f(r.s2d)}} = ${f(r.f)}`],
+        fCrit: [`F_{0.05}\\,(${r.df1},\\; ${r.df2}) = ${f(r.fCrit)}`, `F = ${f(r.f)} ${r.reject ? '>' : '\\le'} ${f(r.fCrit)}`],
+        q: [q],
+        dms: [q, `DMS = ${f(r.q)}\\,\\sqrt{\\frac{${f(r.s2d)}}{3}} = ${f(r.pairs[0].dms)}`],
+      }[key]
+      return [head, ...lines].join('\n')
+    }
+    case 'chi2':
+    case 'chiCrit': {
+      const r = chiSquare([[10, 20], [20, 10]], 0.05)
+      const head = '\\text{Exemplo: tabela 2×2 com linhas (10, 20) e (20, 10)}'
+      return key === 'chi2'
+        ? `${head}\nE = \\frac{30 \\times 30}{60} = 15\n\\chi^2 = 4 \\cdot \\frac{5^2}{15} = ${f(r.chi2)}`
+        : `${head}\ngl = (2-1)(2-1) = 1\n\\chi^2_{0.05} = ${f(r.chiCrit)}`
     }
     case 'sigmaLevel':
     case 'inExp':

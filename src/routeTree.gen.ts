@@ -10,7 +10,9 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AnovaRouteImport } from './routes/anova'
 import { Route as BoxPlotRouteImport } from './routes/box-plot'
+import { Route as ChiSquareRouteImport } from './routes/chi-square'
 import { Route as ConfidenceIntervalRouteImport } from './routes/confidence-interval'
 import { Route as HistogramRouteImport } from './routes/histogram'
 import { Route as HypothesisTestRouteImport } from './routes/hypothesis-test'
@@ -26,9 +28,19 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnovaRoute = AnovaRouteImport.update({
+  id: '/anova',
+  path: '/anova',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BoxPlotRoute = BoxPlotRouteImport.update({
   id: '/box-plot',
   path: '/box-plot',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChiSquareRoute = ChiSquareRouteImport.update({
+  id: '/chi-square',
+  path: '/chi-square',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfidenceIntervalRoute = ConfidenceIntervalRouteImport.update({
@@ -79,7 +91,9 @@ const GlossaryStatRoute = GlossaryStatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/anova': typeof AnovaRoute
   '/box-plot': typeof BoxPlotRoute
+  '/chi-square': typeof ChiSquareRoute
   '/confidence-interval': typeof ConfidenceIntervalRoute
   '/histogram': typeof HistogramRoute
   '/hypothesis-test': typeof HypothesisTestRoute
@@ -92,7 +106,9 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/anova': typeof AnovaRoute
   '/box-plot': typeof BoxPlotRoute
+  '/chi-square': typeof ChiSquareRoute
   '/confidence-interval': typeof ConfidenceIntervalRoute
   '/histogram': typeof HistogramRoute
   '/hypothesis-test': typeof HypothesisTestRoute
@@ -106,7 +122,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/anova': typeof AnovaRoute
   '/box-plot': typeof BoxPlotRoute
+  '/chi-square': typeof ChiSquareRoute
   '/confidence-interval': typeof ConfidenceIntervalRoute
   '/histogram': typeof HistogramRoute
   '/hypothesis-test': typeof HypothesisTestRoute
@@ -121,7 +139,9 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/anova'
     | '/box-plot'
+    | '/chi-square'
     | '/confidence-interval'
     | '/histogram'
     | '/hypothesis-test'
@@ -134,7 +154,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/anova'
     | '/box-plot'
+    | '/chi-square'
     | '/confidence-interval'
     | '/histogram'
     | '/hypothesis-test'
@@ -147,7 +169,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/anova'
     | '/box-plot'
+    | '/chi-square'
     | '/confidence-interval'
     | '/histogram'
     | '/hypothesis-test'
@@ -161,7 +185,9 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AnovaRoute: typeof AnovaRoute
   BoxPlotRoute: typeof BoxPlotRoute
+  ChiSquareRoute: typeof ChiSquareRoute
   ConfidenceIntervalRoute: typeof ConfidenceIntervalRoute
   HistogramRoute: typeof HistogramRoute
   HypothesisTestRoute: typeof HypothesisTestRoute
@@ -182,11 +208,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/anova': {
+      id: '/anova'
+      path: '/anova'
+      fullPath: '/anova'
+      preLoaderRoute: typeof AnovaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/box-plot': {
       id: '/box-plot'
       path: '/box-plot'
       fullPath: '/box-plot'
       preLoaderRoute: typeof BoxPlotRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chi-square': {
+      id: '/chi-square'
+      path: '/chi-square'
+      fullPath: '/chi-square'
+      preLoaderRoute: typeof ChiSquareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confidence-interval': {
@@ -257,7 +297,9 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AnovaRoute: AnovaRoute,
   BoxPlotRoute: BoxPlotRoute,
+  ChiSquareRoute: ChiSquareRoute,
   ConfidenceIntervalRoute: ConfidenceIntervalRoute,
   HistogramRoute: HistogramRoute,
   HypothesisTestRoute: HypothesisTestRoute,

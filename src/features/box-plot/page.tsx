@@ -8,6 +8,7 @@ import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { ExportableChart } from '../dataset-input/exportable-chart'
 import { parseNumbers } from '../dataset-input/parse'
+import { thin } from '#/shared/thin'
 import { runsCollection, useEntryValue } from '../dataset-input/runs'
 import { ToolLayout, card } from '../dataset-input/tool-layout'
 import { StatHint } from '../stats-card/stat-hint'
@@ -41,7 +42,8 @@ export function BoxPlotPage() {
     () =>
       result.data &&
       defineChart({
-        marks: [boxY(result.data.rows, { x: 'group', y: 'value', fill: '#c7d2fe', stroke: '#4f46e5', strokeWidth: 1.5 })],
+        // values are sorted within each group, so thinning huge sets keeps the box shape
+        marks: [boxY(result.data.summaries.flatMap((g) => thin(g.values).map((value) => ({ group: g.label, value }))), { x: 'group', y: 'value', fill: '#c7d2fe', stroke: '#4f46e5', strokeWidth: 1.5 })],
         scales: {
           x: { scale: () => scaleBand().padding(0.4), axis: { label: 'Entrada' } },
           y: { scale: scaleLinear, nice: true, grid: true, axis: { label: 'Valor' } },
@@ -62,9 +64,7 @@ export function BoxPlotPage() {
       value={{ data, bins, name }}
       runId={run}
       selected={sel}
-      onToggle={(id) =>
-        navigate({ search: (prev) => ({ ...prev, sel: prev.sel.includes(id) ? prev.sel.filter((s) => s !== id) : [...prev.sel, id] }) })
-      }
+      onSelect={(sel) => navigate({ search: (prev) => ({ ...prev, sel }) })}
       submitLabel="Gerar box-plot"
       // saving or opening an entry also ticks it, so it shows up as a box
       onSubmit={(search) =>

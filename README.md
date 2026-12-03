@@ -32,10 +32,12 @@ Organised by the units of an applied statistics course (menu, home page and docu
 | 4. Inference | 🎲 **Tamanho da amostra** | For a proportion or a mean, infinite or finite population |
 | 4. Inference | ↔️ **Intervalo de confiança** | Mean interval with z or Student's t, from data or summary values |
 | 4. Inference | ⚖️ **Teste de hipóteses** | z and t tests: one sample, two independent, paired |
+| 5. ANOVA and chi-square | 🧮 **ANOVA** | One-way ANOVA table, F test and Tukey pairwise comparisons across ticked entries |
+| 5. ANOVA and chi-square | 🔲 **Teste qui-quadrado** | Association test on a contingency table, with expected counts |
 
 The chart tools export the chart **with its stats** as PNG or PDF.
 
-Entries are saved in your browser (`localStorage`) and shared across all tools, so you can switch graphs without losing your data.
+Entries are saved in your browser (IndexedDB), organised in nested folders with a source note and search, and shared across all tools, so you can switch graphs without losing your data.
 
 ## 🚀 Running locally
 
@@ -80,11 +82,12 @@ src/
 │   ├── probability-distribution.tsx → features/probability-distribution
 │   ├── process-capability.tsx    → features/process-capability (search adds `lie`, `lse`)
 │   ├── sample-size.tsx / confidence-interval.tsx / hypothesis-test.tsx → features/<same name>
+│   ├── anova.tsx / chi-square.tsx → features/<same name>
 │   └── glossary.index.tsx / glossary.$stat.tsx → features/stats-card/stat-page (docs section: index + one page per statistic, search: run)
 ├── features/
 │   ├── dataset-input/            SHARED slice used by every tool
 │   │   ├── tool-layout.tsx       ToolLayout: header, ☰ drawer (tool switcher), data form, entries list
-│   │   ├── runs.ts               runsCollection (TanStack DB + localStorage) and useEntryValue(run)
+│   │   ├── runs.ts               runsCollection (TanStack DB + IndexedDB) and useEntryValue(run)
 │   │   ├── search.ts             zod searchSchema: { run?, sel[] }
 │   │   ├── parse.ts              parseNumbers (separators: space, ; newline; comma = decimal)
 │   │   └── exportable-chart.tsx  PNG/PDF export (SVG → canvas → PNG; hand-built single-page PDF)
@@ -95,8 +98,9 @@ src/
 │   ├── probability-distribution/ domain.ts + page.tsx
 │   ├── process-capability/       domain.ts + page.tsx (LIE/LSE limits typed live, kept in the URL as `lie`/`lse`)
 │   ├── sample-size/ confidence-interval/ hypothesis-test/   page.tsx (math in shared/inference.ts)
+│   ├── anova/ chi-square/        page.tsx (math in shared/anova.ts)
 │   └── home/                     landing page: course units with their tools and stats
-├── shared/                       normal.ts (normCdf), t.ts (Student's t), inference.ts, describe.ts (Sturges, mode, spread)
+├── shared/                       normal.ts (normCdf), t.ts (Student's t), inference.ts, anova.ts, describe.ts (Sturges, mode, spread)
 ├── integrations/tanstack-query/  QueryClient provider and devtools
 └── router.tsx                    router factory
 ```
@@ -104,7 +108,7 @@ src/
 ### Data flow
 
 ```text
- form (TanStack Form) ──Generate──▶ runsCollection (localStorage key "histogram-runs")
+ form (TanStack Form) ──Generate──▶ runsCollection (IndexedDB "statistics-toolbox")
                                           │  insert, or update if an entry is open
                                           ▼
                        navigate({ search: { run, sel } })      ← only ids in the URL
@@ -116,7 +120,8 @@ src/
               defineChart({ marks, scales }) ─▶ <ExportableChart> + stats cards
 ```
 
-- **Entries** are `{ id: number, name?: string, data: string, bins: number }`, id = `Date.now()`.
+- **Entries** are `{ id: number, name?: string, data: string, bins: number, folder?: string, source?: string }`, id = `Date.now()`. `folder` is a `/`-separated path (`dataset-input/folders.ts`). Entries from the old `localStorage` key `histogram-runs` are copied to IndexedDB once; the old copy is kept.
+- **Large sets:** don't spread data into function arguments, and pass chart points through `shared/thin.ts`.
 - **Search params** (`searchSchema`): `run` = id of the open entry; `sel` = ids ticked for multi-entry tools (box-plot).
 - **Generate** updates the open entry (`run`) if there is one, otherwise inserts a new one. Clicking an entry opens it; **Novo** closes it; × removes one; **Limpar** removes all (with a confirm).
 - Switching tools through the drawer keeps `run` and `sel`, so the loaded entry follows you.
@@ -143,6 +148,7 @@ src/
 | Normality test | Anderson-Darling A², p-value by D'Agostino & Stephens |
 | Normal CDF | Numerical Recipes `erfc` approximation |
 | Box-plot whiskers | 1.5 × IQR (Tukey fences) |
+| Tukey's test | DMS = q·√(S²d/n), Tukey-Kramer for unequal sizes; q computed numerically from the studentized range |
 | Capability verdict | Cpk < 1 incapable, 1 to 1.33 acceptable, ≥ 1.33 capable; sigma level = 3·Cpk |
 | Critical z | Two-sided 90/95/99% use the table values 1.65 / 1.96 / 2.58 |
 | Confidence interval and tests | z when the population σ is known, otherwise Student's t; two independent samples assume equal variances |

@@ -4,6 +4,8 @@ import { useLiveQuery } from '@tanstack/react-db'
 import { useEffect, useState, type ReactNode } from 'react'
 import { runsCollection } from './runs'
 import { BackupButtons } from './backup-buttons'
+import { EntryList } from './entry-list'
+import { folderTree, normalizeFolder, type Folder } from './folders'
 import { TOOLS, UNITS } from './tools'
 
 export const card = 'rounded-xl border border-slate-200 bg-white p-3 shadow-sm'
@@ -38,7 +40,7 @@ export function ToolLayout({
   value,
   runId,
   selected = [],
-  onToggle,
+  onSelect,
   showBins = false,
   submitLabel,
   onSubmit,
@@ -50,8 +52,8 @@ export function ToolLayout({
   runId?: number
   /** ids ticked in the recent list; kept in the URL so they survive tool switches */
   selected?: number[]
-  /** when given, recent entries get a checkbox (multi-entry tools) */
-  onToggle?: (id: number) => void
+  /** when given, entries and folders get a checkbox (multi-entry tools) */
+  onSelect?: (sel: number[]) => void
   showBins?: boolean
   submitLabel?: string
   onSubmit?: (search: Search) => void
@@ -66,31 +68,34 @@ export function ToolLayout({
     return () => window.removeEventListener('keydown', esc)
   }, [drawer])
 
+  // folder and source belong to the open entry; pages only deal with the data itself
+  const entry = runs.find((r) => r.id === runId)
+  const initial = { ...(value ?? { data: '', bins: 0, name: '' }), folder: entry?.folder ?? '', source: entry?.source ?? '' }
+  const folderPaths = (f: Folder): string[] => f.folders.flatMap((c) => [c.path, ...folderPaths(c)])
   const form = useForm({
-    defaultValues: value ?? { data: '', bins: 0, name: '' },
-    onSubmit: ({ value }) => {
+    defaultValues: initial,
+    onSubmit: ({ value: typed }) => {
+      const fields = { ...typed, folder: normalizeFolder(typed.folder), source: typed.source.trim() }
       // editing an open entry updates it; otherwise a new entry is created
       let id = runId
       if (id !== undefined && runsCollection.has(id)) {
         runsCollection.update(id, (draft) => {
-          draft.name = value.name
-          draft.data = value.data
-          draft.bins = value.bins
+          Object.assign(draft, fields)
         })
       } else {
         id = Date.now()
-        runsCollection.insert({ id, ...value })
+        runsCollection.insert({ id, ...fields })
       }
       onSubmit?.({ run: id, sel: selected })
     },
   })
 
   // the entry may load after first render (localStorage) or change from outside: sync the form
-  const loaded = runs.some((r) => r.id === runId)
+  const loaded = entry !== undefined
   useEffect(() => {
-    if (value) form.reset(value)
+    if (value) form.reset(initial)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [runId, loaded])
+  }, [runId, loaded, entry?.folder])
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
@@ -221,6 +226,29 @@ export function ToolLayout({
                   )}
                 </form.Field>
               )}
+              <div className="flex gap-2">
+                {([['folder', 'Pasta', 'Ex.: Fábrica/Linha 1'], ['source', 'Origem', 'Ex.: planilha de maio']] as const).map(([key, label, hint]) => (
+                  <form.Field key={key} name={key}>
+                    {(f) => (
+                      <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-medium">
+                        {label}
+                        <input
+                          className={input}
+                          placeholder={hint}
+                          list={key === 'folder' ? 'entry-folders' : undefined}
+                          value={f.state.value}
+                          onChange={(e) => f.handleChange(e.target.value)}
+                        />
+                      </label>
+                    )}
+                  </form.Field>
+                ))}
+                <datalist id="entry-folders">
+                  {folderPaths(folderTree(runs)).map((p) => (
+                    <option key={p} value={p} />
+                  ))}
+                </datalist>
+              </div>
               <button className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.98]">
                 {submitLabel}
               </button>
@@ -236,7 +264,8 @@ export function ToolLayout({
                       type="button"
                       className={newBtn}
                       onClick={() => {
-                        form.reset({ data: '', bins: 0, name: '' })
+                        // a new entry starts in the same folder
+                        form.reset({ data: '', bins: 0, name: '', source: '', folder: form.state.values.folder })
                         onSubmit?.({ run: undefined, sel: selected })
                       }}
                     >
@@ -251,40 +280,16 @@ export function ToolLayout({
                     </button>
                   </span>
                 </div>
-                <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
-                  {[...runs].reverse().map((r) => (
-                    <li key={r.id} className="flex items-stretch gap-1">
-                      {onToggle && (
-                        <input
-                          type="checkbox"
-                          aria-label="Selecionar entrada"
-                          className="size-4 shrink-0 self-center accent-indigo-600"
-                          checked={selected.includes(r.id)}
-                          onChange={() => onToggle(r.id)}
-                        />
-                      )}
-                      <button
-                        className={`min-w-0 flex-1 truncate rounded-lg border px-2 py-1 text-left font-mono text-xs transition hover:border-indigo-300 hover:bg-indigo-50 ${
-                          r.id === runId ? 'border-indigo-500 bg-indigo-50' : 'border-slate-200 bg-slate-50'
-                        }`}
-                        onClick={() => {
-                          form.reset({ data: r.data, bins: r.bins, name: r.name ?? '' })
-                          onSubmit?.({ run: r.id, sel: selected })
-                        }}
-                      >
-                        {r.name || r.data.replace(/\s+/g, ' ')}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Remover"
-                        className="rounded-lg border border-slate-200 px-2 text-xs text-slate-400 transition hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-                        onClick={() => runsCollection.delete(r.id)}
-                      >
-                        ×
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <EntryList
+                  runs={runs}
+                  runId={runId}
+                  selected={selected}
+                  onSelect={onSelect}
+                  onOpen={(r) => {
+                    form.reset({ data: r.data, bins: r.bins, name: r.name ?? '', folder: r.folder ?? '', source: r.source ?? '' })
+                    onSubmit?.({ run: r.id, sel: selected })
+                  }}
+                />
               </>
             )}
             <BackupButtons runs={runs} />

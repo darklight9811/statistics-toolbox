@@ -1,7 +1,7 @@
 /** Student's t distribution (Numerical Recipes: regularized incomplete beta). */
 
 // Lanczos approximation of ln Γ(x)
-function lnGamma(x: number) {
+export function lnGamma(x: number) {
   const c = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]
   let y = x
   const tmp = x + 5.5 - (x + 0.5) * Math.log(x + 5.5)
@@ -31,7 +31,7 @@ function betaCf(x: number, a: number, b: number) {
   return h
 }
 
-function incBeta(x: number, a: number, b: number): number {
+export function incBeta(x: number, a: number, b: number): number {
   if (x <= 0) return 0
   if (x >= 1) return 1
   const front = Math.exp(lnGamma(a + b) - lnGamma(a) - lnGamma(b) + a * Math.log(x) + b * Math.log(1 - x))

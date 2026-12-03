@@ -17,14 +17,14 @@ export async function importEntries(file: File) {
   }
   const parsed = BackupSchema.safeParse(json)
   if (!parsed.success) throw new Error('O arquivo não parece um backup desta ferramenta.')
+  await runsCollection.preload() // otherwise stored entries would look new
   for (const e of parsed.data.entries) {
-    if (runsCollection.has(e.id))
-      runsCollection.update(e.id, (d) => {
-        d.name = e.name
-        d.data = e.data
-        d.bins = e.bins
-      })
-    else runsCollection.insert(e)
+    const saved = runsCollection.has(e.id)
+      ? runsCollection.update(e.id, (d) => {
+          Object.assign(d, { name: e.name, data: e.data, bins: e.bins, folder: e.folder, source: e.source })
+        })
+      : runsCollection.insert(e)
+    await saved.when('settled')
   }
   return parsed.data.entries.length
 }

@@ -77,6 +77,9 @@ export function StatPage({ stat, run, lie, lse }: { stat: string; run?: number; 
     }
   }, [stat, data, bins, hasData, random, lie, lse])
 
+  // some statistics need other inputs than one dataset: their example has fixed numbers
+  const fixed = example?.startsWith('\\text{Exemplo:')
+
   if (!meta)
     return (
       <DocsLayout run={run}>
@@ -120,9 +123,9 @@ export function StatPage({ stat, run, lie, lse }: { stat: string; run?: number; 
       </div>
 
       <h2 className={h2}>
-        {hasData ? `Exemplo com os seus dados${name ? ` (${name})` : ''}` : 'Exemplo com dados aleatórios'}
+        {fixed ? 'Exemplo' : hasData ? `Exemplo com os seus dados${name ? ` (${name})` : ''}` : 'Exemplo com dados aleatórios'}
       </h2>
-      {!hasData && (
+      {!hasData && !fixed && (
         <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
           Nenhuma entrada aberta: usando números sorteados. Para ver com os seus, gere uma entrada e clique na estatística
           no gráfico.

@@ -10,6 +10,11 @@ import { computeHistogram } from '#/features/histogram/domain'
 import { confidenceInterval, oneSampleTest, pairedTest, sampleSize, summarize, twoSampleTest } from './inference'
 import { modes, sturges } from './describe'
 import { tCdf, tInv } from './t'
+import { anova, chiSquare, tukeyQ } from './anova'
+import { folderTree, matches, movedPath, normalizeFolder } from '#/features/dataset-input/folders'
+import { parseLegacy } from '#/features/dataset-input/runs'
+import { modes as modesOf } from './describe'
+import { thin } from './thin'
 import { normCdf } from './normal'
 
 describe('normal helpers', () => {
@@ -58,6 +63,62 @@ describe('inference (examples from the course slides)', () => {
     expect(twoSampleTest(s, s, 0.05, 'two').p).toBeCloseTo(1, 6)
     expect(pairedTest([5, 6, 7, 9], [4, 4, 6, 7], 0.05, 'greater').reject).toBe(true)
     expect(() => pairedTest([1, 2], [1], 0.05, 'two')).toThrow()
+  })
+})
+
+describe('ANOVA and chi-square', () => {
+  it('critical values match the printed tables', () => {
+    expect(tukeyQ(0.05, 3, 12)).toBeCloseTo(3.773, 2)
+    expect(tukeyQ(0.01, 4, 20)).toBeCloseTo(5.02, 1)
+  })
+  it('one-way ANOVA with Tukey', () => {
+    const r = anova([[1, 2, 3], [2, 3, 4], [5, 6, 7]], 0.05)
+    expect(r.s2e).toBeCloseTo(13, 9)
+    expect(r.s2d).toBeCloseTo(1, 9)
+    expect(r.f).toBeCloseTo(13, 9)
+    expect(r.fCrit).toBeCloseTo(5.143, 3)
+    expect(r.reject).toBe(true)
+    expect(r.pairs.map((p) => p.differs)).toEqual([false, true, true])
+    expect(() => anova([[1, 2]], 0.05)).toThrow()
+  })
+  it('chi-square of association', () => {
+    const r = chiSquare([[10, 20], [20, 10]], 0.05)
+    expect(r.chi2).toBeCloseTo(6.6667, 3)
+    expect(r.chiCrit).toBeCloseTo(3.841, 3)
+    expect(r.p).toBeCloseTo(0.00982, 4)
+    expect(chiSquare([[5, 5, 5], [5, 5, 5]], 0.05).p).toBeCloseTo(1, 9)
+    expect(() => chiSquare([[1, 2], [3]], 0.05)).toThrow()
+  })
+})
+
+describe('entry organisation and large sets', () => {
+  const run = (id: number, folder?: string, name = '') => ({ id, name, data: '1 2 3', bins: 0, folder })
+  it('builds nested folders and renames paths', () => {
+    expect(normalizeFolder(' A / B/ ')).toBe('A/B')
+    const tree = folderTree([run(1), run(2, 'A/B'), run(3, 'A')])
+    expect(tree.entries.map((r) => r.id)).toEqual([1])
+    expect(tree.folders[0].ids).toEqual([2, 3])
+    expect(tree.folders[0].folders[0].path).toBe('A/B')
+    expect(movedPath('A/B', 'A', 'X/Y')).toBe('X/Y/B')
+    expect(movedPath('A/B', 'A', '')).toBe('B')
+  })
+  it('searches ignoring accents and case', () => {
+    expect(matches(run(1, 'Fábrica', 'Eixos'), 'fabrica EIX')).toBe(true)
+    expect(matches(run(1, 'Fábrica'), 'lab')).toBe(false)
+  })
+  it('reads the old localStorage format and skips broken entries', () => {
+    const text = JSON.stringify({ 'n:1': { versionKey: 'x', data: run(1) }, 'n:2': { data: { id: 'bad' } } })
+    expect(parseLegacy(text).map((r) => r.id)).toEqual([1])
+    expect(parseLegacy('nope')).toEqual([])
+    expect(parseLegacy(null)).toEqual([])
+  })
+  it('handles huge sets', () => {
+    const big = Array.from({ length: 200_000 }, (_, i) => i)
+    expect(modesOf(big)).toEqual([])
+    expect(computeHistogram(big).stats.n).toBe(200_000)
+    expect(computeNormalProbability(big).stats.n).toBe(200_000)
+    const t = thin(big)
+    expect([t.length, t[0], t.at(-1)]).toEqual([2000, 0, 199_999])
   })
 })
 

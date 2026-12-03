@@ -1,6 +1,7 @@
 import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
+import { thin } from '#/shared/thin'
 import { defineChart, dot, lineY } from '@tanstack/charts'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { tooltip } from '@tanstack/charts/tooltip'
@@ -39,7 +40,7 @@ export function NormalProbabilityPage() {
           lineY(result.data.lower, { x: 'x', y: 'z', stroke: '#f59e0b', strokeWidth: 1.5, strokeDasharray: '5 4' }),
           lineY(result.data.upper, { x: 'x', y: 'z', stroke: '#f59e0b', strokeWidth: 1.5, strokeDasharray: '5 4' }),
           lineY(result.data.fit, { x: 'x', y: 'z', stroke: '#dc2626', strokeWidth: 2 }),
-          dot(result.data.points, { x: 'x', y: 'z', fill: '#4f46e5', r: 3.5 }),
+          dot(thin(result.data.points), { x: 'x', y: 'z', fill: '#4f46e5', r: 3.5 }),
         ],
         scales: {
           x: { scale: scaleLinear, nice: true, grid: true, axis: { label: 'Valor' } },

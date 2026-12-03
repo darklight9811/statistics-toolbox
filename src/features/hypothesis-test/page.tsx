@@ -79,7 +79,7 @@ export function HypothesisTestPage() {
       value={{ data, bins, name }}
       runId={run}
       selected={sel}
-      onToggle={(id) => navigate({ search: (p) => ({ ...p, sel: sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id] }) })}
+      onSelect={(sel) => navigate({ search: (p) => ({ ...p, sel }) })}
       submitLabel="Usar estes dados"
       onSubmit={(search) => navigate({ search })}
     >

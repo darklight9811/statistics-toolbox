@@ -13,7 +13,9 @@ export function spread(values: number[], mean: number, sd: number) {
 export function modes(values: number[]) {
   const counts = new Map<number, number>()
   for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
-  const top = Math.max(...counts.values())
+  // not Math.max(...): spreading a huge set overflows the call stack
+  let top = 0
+  for (const c of counts.values()) top = Math.max(top, c)
   if ([...counts.values()].every((c) => c === top) && counts.size > 1) return []
   return [...counts].filter(([, c]) => c === top).map(([v]) => v).sort((a, b) => a - b)
 }
