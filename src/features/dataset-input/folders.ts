@@ -34,7 +34,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
 
 /** Every word must appear in the title, folder, source or first numbers; accents and case ignored. */
 export function matches(r: Run, query: string) {
-  const text = plain(`${r.name ?? ''} ${r.folder ?? ''} ${r.source ?? ''} ${r.data.slice(0, 200)}`)
+  const text = plain(`${r.name ?? ''} ${r.folder ?? ''} ${r.source ?? ''} ${r.columns?.join(' ') ?? ''} ${r.data.slice(0, 200)}`)
   return plain(query).split(/\s+/).every((w) => text.includes(w))
 }
 

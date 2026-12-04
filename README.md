@@ -37,6 +37,8 @@ Organised by the units of an applied statistics course (menu, home page and docu
 
 The chart tools export the chart **with its stats** as PNG or PDF.
 
+Each entry is a spreadsheet: type, paste from Excel, or open a CSV or .xlsx file (first sheet), with named columns. Single-dataset tools analyse the column you choose; box-plot, ANOVA and two-sample tests compare columns.
+
 Entries are saved in your browser (IndexedDB), organised in nested folders with a source note and search, and shared across all tools, so you can switch graphs without losing your data.
 
 ## 🚀 Running locally
@@ -115,12 +117,12 @@ src/
                                           │
                   useEntryValue(run) ─────┘  reads { data, bins, name } from the entry
                                           ▼
-              useQuery(['tool', data, bins]) ─▶ domain.compute*(parseNumbers(data))
+              useQuery(['tool', data, bins]) ─▶ domain.compute*(parseNumbers(data))   // data = the chosen column
                                           ▼
               defineChart({ marks, scales }) ─▶ <ExportableChart> + stats cards
 ```
 
-- **Entries** are `{ id: number, name?: string, data: string, bins: number, folder?: string, source?: string }`, id = `Date.now()`. `folder` is a `/`-separated path (`dataset-input/folders.ts`); `foldersCollection` (localStorage) lets folders exist while empty. The sidebar has two tabs: the directory tree (`entry-list.tsx`) and the create/edit form. Entries from the old `localStorage` key `histogram-runs` are copied to IndexedDB once; the old copy is kept.
+- **Entries** are `{ id: number, name?: string, data: string, columns?: string[], col?: number, bins: number, folder?: string, source?: string }`, id = `Date.now()`. With `columns`, `data` holds tab-separated rows; without it, a plain list of numbers (`dataset-input/sheet.ts`; the grid is `sheet-grid.tsx`). `folder` is a `/`-separated path (`dataset-input/folders.ts`); `foldersCollection` (localStorage) lets folders exist while empty. The sidebar has two tabs: the directory tree (`entry-list.tsx`) and the create/edit form. Entries from the old `localStorage` key `histogram-runs` are copied to IndexedDB once; the old copy is kept.
 - **Large sets:** don't spread data into function arguments, and pass chart points through `shared/thin.ts`.
 - **Search params** (`searchSchema`): `run` = id of the open entry; `sel` = ids ticked for multi-entry tools (box-plot).
 - **Generate** updates the open entry (`run`) if there is one, otherwise inserts a new one. Clicking an entry opens it; **Novo** closes it; × removes one; **Limpar** removes all (with a confirm).

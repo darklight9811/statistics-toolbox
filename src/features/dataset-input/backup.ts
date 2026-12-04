@@ -21,7 +21,7 @@ export async function importEntries(file: File) {
   for (const e of parsed.data.entries) {
     const saved = runsCollection.has(e.id)
       ? runsCollection.update(e.id, (d) => {
-          Object.assign(d, { name: e.name, data: e.data, bins: e.bins, folder: e.folder, source: e.source })
+          Object.assign(d, { name: e.name, data: e.data, columns: e.columns, col: e.col, bins: e.bins, folder: e.folder, source: e.source })
         })
       : runsCollection.insert(e)
     await saved.when('settled')

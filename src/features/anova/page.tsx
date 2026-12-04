@@ -3,7 +3,7 @@ import { getRouteApi, useNavigate } from '@tanstack/react-router'
 import { useMemo, useState } from 'react'
 import { anova } from '#/shared/anova'
 import { ErrorNote, Select } from '../dataset-input/controls'
-import { parseNumbers } from '../dataset-input/parse'
+import { samples } from '../dataset-input/sheet'
 import { runsCollection, useEntryValue } from '../dataset-input/runs'
 import { ToolLayout, card } from '../dataset-input/tool-layout'
 import { formatStat } from '../stats-card/catalog'
@@ -24,14 +24,15 @@ export function AnovaPage() {
   const navigate = useNavigate({ from: route.id })
   const [alpha, setAlpha] = useState('0.05')
 
-  // each ticked entry is one level (group) of the factor
+  // each column of each ticked entry is one level (group) of the factor; none ticked = the open entry
   const ticked = sel.flatMap((id) => runs.find((r) => r.id === id) ?? [])
-  const labels = ticked.map((r, i) => r.name || `Grupo ${i + 1}`)
-  const key = ticked.map((r) => r.data).join('\n\n')
+  const groups = samples(ticked.length ? ticked : runs.filter((r) => r.id === run))
+  const labels = groups.map((g) => g.label)
+  const key = JSON.stringify(groups.map((g) => g.values))
   const result = useMemo(() => {
-    if (ticked.length < 2) return null
+    if (groups.length < 2) return null
     try {
-      return anova(ticked.map((r) => parseNumbers(r.data)), +alpha)
+      return anova(groups.map((g) => g.values), +alpha)
     } catch (e) {
       return e as Error
     }
@@ -46,6 +47,7 @@ export function AnovaPage() {
       runId={run}
       selected={sel}
       onSelect={(sel) => navigate({ search: (p) => ({ ...p, sel }) })}
+      allColumns
       submitLabel="Salvar grupo"
       // a newly saved group is ticked right away
       onSubmit={({ run: id }) => navigate({ search: { run: id, sel: id === undefined || sel.includes(id) ? sel : [...sel, id] } })}
@@ -55,11 +57,11 @@ export function AnovaPage() {
           <Select label="Significância α" value={alpha} onChange={setAlpha} options={[['0.01', '1%'], ['0.05', '5%']]} />
         </div>
         <p className="mt-2 text-xs text-slate-500">
-          Um fator: salve cada nível como uma entrada (use "Nova entrada" antes de digitar o próximo, senão o atual é substituído) e marque os grupos na lista (3 ou mais para a ANOVA fazer sentido). H₀: todas as médias são iguais; H₁: pelo menos uma difere. Supõe amostras independentes, normais e com variâncias iguais.
+          Um fator: cada coluna é um nível. Digite os grupos em colunas de uma mesma entrada, ou marque várias entradas na lista (3 ou mais grupos para a ANOVA fazer sentido). H₀: todas as médias são iguais; H₁: pelo menos uma difere. Supõe amostras independentes, normais e com variâncias iguais.
         </p>
       </section>
       {result instanceof Error && <ErrorNote>{result.message}</ErrorNote>}
-      {!result && <div className={`${card} py-12 text-center text-slate-500`}>Marque pelo menos 2 entradas na lista.</div>}
+      {!result && <div className={`${card} py-12 text-center text-slate-500`}>Abra uma entrada com 2 colunas ou mais, ou marque entradas na lista.</div>}
       {r && (
         <>
           <section className={`${card} text-center`}>

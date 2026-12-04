@@ -5,6 +5,7 @@ import { oneSampleTest, pairedTest, summarize, twoSampleTest, type Alternative }
 import { attempt, ErrorNote, num, NumField, Select } from '../dataset-input/controls'
 import { parseNumbers } from '../dataset-input/parse'
 import { runsCollection, useEntryValue } from '../dataset-input/runs'
+import { samples } from '../dataset-input/sheet'
 import { ToolLayout, card } from '../dataset-input/tool-layout'
 import { formatStat } from '../stats-card/catalog'
 import { StatsCard } from '../stats-card/stats-card'
@@ -50,24 +51,28 @@ export function HypothesisTestPage() {
   const [a, setA] = useState(EMPTY)
   const [b, setB] = useState(EMPTY)
 
-  // two-sample tests compare the first two ticked entries, in the order they were ticked
-  const ticked = sel.flatMap((id) => runs.find((r) => r.id === id) ?? []).slice(0, 2)
-  const label = (i: number) => (ticked[i] ? ticked[i].name || ticked[i].data.slice(0, 20) : `amostra ${i + 1}`)
+  // two-sample tests compare the first two columns of the ticked entries (or of the open one)
+  const ticked = sel.flatMap((id) => runs.find((r) => r.id === id) ?? [])
+  const pair = samples(ticked.length ? ticked : runs.filter((r) => r.id === run)).slice(0, 2)
+  const label = (i: number) => pair[i]?.label ?? `amostra ${i + 1}`
   const known = kind !== 'paired' && num(sigma) !== undefined
 
   const result = attempt([mu0, sigma, ...Object.values(a), ...Object.values(b)], () => {
     if (kind === 'paired') {
-      if (ticked.length < 2) return null
-      const r = pairedTest(parseNumbers(ticked[0].data), parseNumbers(ticked[1].data), +alpha, alt)
+      if (pair.length < 2) return null
+      const [x, y] = pair
+      // columns of one entry pair up by row, so a blank cell drops that row from both
+      const rows = x.id === y.id ? x.cells.flatMap((v, i) => (Number.isFinite(v) && Number.isFinite(y.cells[i]) ? [i] : [])) : null
+      const r = pairedTest(rows ? rows.map((i) => x.cells[i]) : x.values, rows ? rows.map((i) => y.cells[i]) : y.values, +alpha, alt)
       return { ...r, samples: [r.diff] }
     }
-    const first = pick(a, kind === 'one' ? data : ticked[0]?.data, known)
+    const first = pick(a, kind === 'one' ? data : pair[0]?.values.join(' '), known)
     if (!first) return null
     if (kind === 'one') {
       const m = num(mu0)
       return m === undefined ? null : { ...oneSampleTest(first, m, +alpha, alt, num(sigma)), samples: [first] }
     }
-    const second = pick(b, ticked[1]?.data, known)
+    const second = pick(b, pair[1]?.values.join(' '), known)
     return second ? { ...twoSampleTest(first, second, +alpha, alt, num(sigma)), samples: [first, second] } : null
   })
   const r = result instanceof Error ? null : result
@@ -93,7 +98,7 @@ export function HypothesisTestPage() {
         </div>
         <p className="mt-2 text-xs text-slate-500">
           H₀: {h0} · H₁: {h1}.{' '}
-          {kind === 'one' ? 'Usa a entrada aberta.' : `Marque duas entradas na lista: ${label(0)} e ${label(1)}.`}
+          {kind === 'one' ? 'Usa a entrada aberta.' : `Compara duas colunas (da entrada aberta ou das marcadas): ${label(0)} e ${label(1)}.`}
           {kind === 'two' && ' Supõe variâncias iguais (σ, se informado, vale para as duas).'}
         </p>
         {kind === 'one' && <SummaryFields title="Ou dados resumidos (vazio = da entrada)" value={a} onChange={setA} />}

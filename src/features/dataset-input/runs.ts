@@ -2,11 +2,17 @@ import { createCollection, localStorageCollectionOptions, useLiveQuery } from '@
 import { z } from 'zod'
 import { normalizeFolder } from './folders'
 import { readAll, writeAll } from './idb'
+import { selectedData } from './sheet'
 
 export const RunSchema = z.object({
   id: z.number(),
   name: z.string().optional(),
+  /** see sheet.ts for the format */
   data: z.string(),
+  /** column names; absent = `data` is a single list of numbers */
+  columns: z.array(z.string()).optional(),
+  /** column analysed by single-dataset tools */
+  col: z.number().optional(),
   bins: z.number(),
   /** path with "/" between levels, empty = no folder */
   folder: z.string().optional(),
@@ -107,9 +113,9 @@ export function keepFolder(folder = '') {
   if (path && !foldersCollection.has(path)) foldersCollection.insert({ path })
 }
 
-/** Data of the entry open in the URL (`run`); empty when none. Keeps big datasets out of the URL. */
+/** Numbers (of the chosen column) of the entry open in the URL (`run`); empty when none. Keeps big datasets out of the URL. */
 export function useEntryValue(run?: number) {
   const { data: runs } = useLiveQuery((q) => q.from({ r: runsCollection }))
   const r = runs.find((x) => x.id === run)
-  return { data: r?.data ?? '', bins: r?.bins ?? 0, name: r?.name ?? '' }
+  return { data: r ? selectedData(r) : '', bins: r?.bins ?? 0, name: r?.name ?? '' }
 }

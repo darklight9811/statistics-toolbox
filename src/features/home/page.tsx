@@ -11,7 +11,7 @@ const SECTIONS = [
 ]
 
 const STEPS = [
-  { icon: '📋', title: 'Cole seus números', text: 'Separados por espaço, ponto e vírgula ou quebra de linha. A vírgula vale como decimal.' },
+  { icon: '📋', title: 'Preencha a planilha', text: 'Digite, cole do Excel ou abra um arquivo CSV ou .xlsx. A vírgula vale como decimal.' },
   { icon: '⚡', title: 'Gere o gráfico', text: 'Cada geração vira uma entrada salva no seu navegador, compartilhada entre todas as ferramentas.' },
   { icon: '🔍', title: 'Explore e exporte', text: 'Passe o mouse nas estatísticas para ver como se calculam e exporte o gráfico em PNG ou PDF.' },
 ]
@@ -37,7 +37,7 @@ export function HomePage() {
         <section className="py-10 text-center">
           <h1 className="text-4xl font-bold tracking-tight">🧰 Caixa de ferramentas de estatística</h1>
           <p className="mx-auto mt-3 max-w-xl text-lg text-slate-500">
-            Cole seus números e veja o gráfico e as estatísticas que os descrevem.
+            Digite ou cole seus dados e veja o gráfico e as estatísticas que os descrevem.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link to="/histogram" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700">

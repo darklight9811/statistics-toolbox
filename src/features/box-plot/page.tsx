@@ -7,7 +7,7 @@ import { scaleBand } from '@tanstack/charts/scales/band'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { ExportableChart } from '../dataset-input/exportable-chart'
-import { parseNumbers } from '../dataset-input/parse'
+import { samples } from '../dataset-input/sheet'
 import { thin } from '#/shared/thin'
 import { runsCollection, useEntryValue } from '../dataset-input/runs'
 import { ToolLayout, card } from '../dataset-input/tool-layout'
@@ -27,9 +27,9 @@ export function BoxPlotPage() {
   // ticked entries become boxes; with none ticked, the data in the form is plotted alone
   const groups: Group[] = useMemo(() => {
     const picked = sel.flatMap((id) => runs.find((r) => r.id === id) ?? [])
-    if (picked.length) return picked.map((r, i) => ({ label: r.name || `Entrada ${i + 1}`, values: parseNumbers(r.data) }))
-    return data.trim() ? [{ label: name || 'Dados', values: parseNumbers(data) }] : []
-  }, [sel, runs, data, name])
+    // one box per column; with nothing ticked, the open entry's columns
+    return samples(picked.length ? picked : runs.filter((r) => r.id === run))
+  }, [sel, runs, run])
 
   const result = useQuery({
     queryKey: ['box-plot', groups],
@@ -65,6 +65,7 @@ export function BoxPlotPage() {
       runId={run}
       selected={sel}
       onSelect={(sel) => navigate({ search: (prev) => ({ ...prev, sel }) })}
+      allColumns
       submitLabel="Gerar box-plot"
       // saving or opening an entry also ticks it, so it shows up as a box
       onSubmit={(search) =>

@@ -4,8 +4,11 @@ import { useLiveQuery } from '@tanstack/react-db'
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { foldersCollection, keepFolder, runsCollection, type Run } from './runs'
 import { BackupButtons } from './backup-buttons'
+import { Select } from './controls'
 import { EntryList } from './entry-list'
 import { folderTree, normalizeFolder, type Folder } from './folders'
+import { fromSheet, numericColumns, toSheet } from './sheet'
+import { SheetGrid } from './sheet-grid'
 import { SidebarResizer, useSidebarWidth } from './sidebar-width'
 import { TOOLS, UNITS } from './tools'
 
@@ -43,6 +46,7 @@ export function ToolLayout({
   selected = [],
   onSelect,
   showBins = false,
+  allColumns = false,
   submitLabel,
   onSubmit,
   children,
@@ -56,6 +60,8 @@ export function ToolLayout({
   /** when given, entries and folders get a checkbox (multi-entry tools) */
   onSelect?: (sel: number[]) => void
   showBins?: boolean
+  /** the tool uses every column, so there is none to choose */
+  allColumns?: boolean
   submitLabel?: string
   onSubmit?: (search: Search) => void
   children: ReactNode
@@ -79,12 +85,15 @@ export function ToolLayout({
 
   // folder and source belong to the open entry; pages only deal with the data itself
   const entry = runs.find((r) => r.id === runId)
-  const initial = { ...(value ?? { data: '', bins: 0, name: '' }), folder: entry?.folder ?? newFolder, source: entry?.source ?? '' }
+  const blank = { data: '' }
+  const initial = { sheet: toSheet(entry ?? blank), bins: value?.bins ?? 0, name: value?.name ?? '', folder: entry?.folder ?? newFolder, source: entry?.source ?? '' }
+  const columns = entry ? numericColumns(entry) : []
   const folderPaths = (f: Folder): string[] => f.folders.flatMap((c) => [c.path, ...folderPaths(c)])
   const form = useForm({
     defaultValues: initial,
     onSubmit: ({ value: typed }) => {
-      const fields = { ...typed, folder: normalizeFolder(typed.folder), source: typed.source.trim() }
+      const { sheet, ...rest } = typed
+      const fields = { ...rest, ...fromSheet(sheet), folder: normalizeFolder(typed.folder), source: typed.source.trim() }
       // editing an open entry updates it; otherwise a new entry is created
       let id = runId
       if (id !== undefined && runsCollection.has(id)) {
@@ -110,12 +119,12 @@ export function ToolLayout({
   }, [runId, loaded, entry?.folder, newFolder])
 
   const open = (r: Run) => {
-    form.reset({ data: r.data, bins: r.bins, name: r.name ?? '', folder: r.folder ?? '', source: r.source ?? '' })
+    form.reset({ sheet: toSheet(r), bins: r.bins, name: r.name ?? '', folder: r.folder ?? '', source: r.source ?? '' })
     onSubmit?.({ run: r.id, sel: selected })
   }
   const startNew = (folder: string) => {
     setNewFolder(folder)
-    form.reset({ data: '', bins: 0, name: '', source: '', folder })
+    form.reset({ sheet: toSheet(blank), bins: 0, name: '', source: '', folder })
     setTab('editor')
     onSubmit?.({ run: undefined, sel: selected })
   }
@@ -222,20 +231,18 @@ export function ToolLayout({
                   </label>
                 )}
               </form.Field>
-              <form.Field name="data">
+              <form.Field name="sheet">
                 {(f) => (
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <div className="flex flex-col gap-1 text-sm font-medium">
                     Números
-                    <span className="text-xs font-normal text-slate-500">
-                      Separados por espaço, ponto e vírgula ou quebra de linha (vírgula = decimal)
-                    </span>
-                    <textarea
-                      className={`${input} h-40 resize-y font-mono`}
-                      placeholder="1,5 2 2,5 3 3 3,5"
+                    <SheetGrid
+                      // a fresh grid (first page, no error) for each entry
+                      key={runId ?? 'new'}
                       value={f.state.value}
-                      onChange={(e) => f.handleChange(e.target.value)}
+                      onChange={f.handleChange}
+                      onFile={(file) => !form.getFieldValue('name') && form.setFieldValue('name', file)}
                     />
-                  </label>
+                  </div>
                 )}
               </form.Field>
               {showBins && (
@@ -334,7 +341,19 @@ export function ToolLayout({
         </>
         )}
 
-        <main className="flex min-w-0 flex-1 flex-col gap-3">{children}</main>
+        <main className="flex min-w-0 flex-1 flex-col gap-3">
+          {value && !allColumns && entry && columns.length > 1 && (
+            <section className={`${card} text-sm`}>
+              <Select
+                label="Coluna analisada"
+                value={String((columns.find((c) => c.index === entry.col) ?? columns[0]).index)}
+                onChange={(v) => runsCollection.update(entry.id, (d) => void (d.col = Number(v)))}
+                options={columns.map((c) => [String(c.index), c.name])}
+              />
+            </section>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   )

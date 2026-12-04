@@ -16,6 +16,7 @@ import { parseLegacy } from '#/features/dataset-input/runs'
 import { modes as modesOf } from './describe'
 import { thin } from './thin'
 import { normCdf } from './normal'
+import { clipboardTable, fromSheet, parseCsv, pasteAt, samples, selectedData, toSheet } from '../features/dataset-input/sheet'
 
 describe('normal helpers', () => {
   it('normCdf matches known values', () => {
@@ -196,6 +197,32 @@ describe('worked examples show the progression', () => {
     const all = computeAllStats([1, 2, 2, 3, 3, 3, 4, 4, 5], 0)!
     for (const k of ['mean', 'sd', 'q1', 'skew', 'ad', 'cpk', 'ciLow', 'chi2', 'f'])
       expect(statExample(k, all)!.split('\n').length, k).toBeGreaterThan(1)
+  })
+})
+
+describe('entry as a spreadsheet', () => {
+  const table = { data: '1\t4,5\n2\t\n3\t6', columns: ['antes', 'depois'] }
+  it('keeps old entries as one column and round-trips tables', () => {
+    expect(toSheet({ data: '1 2,5; 3' }).rows).toEqual([['1'], ['2,5'], ['3']])
+    expect(fromSheet(toSheet({ data: '1 2' }))).toEqual({ data: '1\n2', columns: undefined })
+    expect(fromSheet(toSheet(table))).toEqual(table)
+    expect(fromSheet({ names: ['', ''], rows: [['1', ''], ['', '']] })).toEqual({ data: '1', columns: undefined })
+  })
+  it('picks the chosen column and lists one sample per column', () => {
+    expect(selectedData(table)).toBe('1\n2\n3')
+    expect(selectedData({ ...table, col: 1 })).toBe('4.5\n6')
+    const s = samples([{ id: 1, name: 'A', ...table }])
+    expect(s.map((x) => x.label)).toEqual(['A · antes', 'A · depois'])
+    expect(s[1].cells[1]).toBeNaN()
+  })
+  it('reads CSV and clipboard text', () => {
+    expect(parseCsv('a;"b;c"\r\n1,5;2\r\n')).toEqual([['a', 'b;c'], ['1,5', '2']])
+    expect(parseCsv('x,y\n1,2')).toEqual([['x', 'y'], ['1', '2']])
+    expect(parseCsv('1,5\n2,5')).toEqual([['1,5'], ['2,5']])
+    expect(clipboardTable('7')).toBeUndefined()
+    expect(clipboardTable('1 2 3')).toEqual([['1'], ['2'], ['3']])
+    expect(pasteAt({ names: [''], rows: [] }, 0, 0, [['h', 'k'], ['1', '2']])).toEqual({ names: ['h', 'k'], rows: [['1', '2']] })
+    expect(pasteAt({ names: [''], rows: [['9']] }, 1, 0, [['1', '2']])).toEqual({ names: ['', ''], rows: [['9'], ['1', '2']] })
   })
 })
 
