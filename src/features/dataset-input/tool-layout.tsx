@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { useForm } from '@tanstack/react-form'
 import { useLiveQuery } from '@tanstack/react-db'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { foldersCollection, keepFolder, runsCollection, type Run } from './runs'
 import { BackupButtons } from './backup-buttons'
 import { EntryList } from './entry-list'
 import { folderTree, normalizeFolder, type Folder } from './folders'
+import { SidebarResizer, useSidebarWidth } from './sidebar-width'
 import { TOOLS, UNITS } from './tools'
 
 export const card = 'rounded-xl border border-slate-200 bg-white p-3 shadow-sm'
@@ -63,6 +64,7 @@ export function ToolLayout({
   const { data: folderRows } = useLiveQuery((q) => q.from({ f: foldersCollection }))
   const folders = folderRows.map((f) => f.path)
   const [drawer, setDrawer] = useState(false)
+  const sidebar = useSidebarWidth()
   // sidebar content: the tree of saved structures, or the form that creates/changes one
   const [tab, setTab] = useState<'files' | 'editor'>()
   const shown = tab ?? (runs.length || folders.length ? 'files' : 'editor')
@@ -180,9 +182,10 @@ export function ToolLayout({
         </Link>
       </nav>
 
-      <div className="flex flex-col gap-3 p-3 lg:flex-row lg:items-start">
+      <div className="flex flex-col gap-3 p-3 lg:flex-row lg:items-start lg:gap-0">
         {value && (
-        <aside className="w-full shrink-0 lg:sticky lg:top-3 lg:w-80">
+        <>
+        <aside className="w-full shrink-0 lg:sticky lg:top-3 lg:w-(--sidebar) lg:max-w-[60%]" style={{ '--sidebar': `${sidebar}px` } as CSSProperties}>
           <div className={card}>
             <div role="tablist" className="mb-3 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium">
               {([['files', '🗂️ Arquivos'], ['editor', runId === undefined ? '✏️ Criar' : '✏️ Editar']] as const).map(([key, label]) => (
@@ -327,6 +330,8 @@ export function ToolLayout({
             </div>
           </div>
         </aside>
+        <SidebarResizer width={sidebar} />
+        </>
         )}
 
         <main className="flex min-w-0 flex-1 flex-col gap-3">{children}</main>
