@@ -62,8 +62,38 @@ export function samples(entries: (Stored & { id: number; name?: string })[]) {
   })
 }
 
+/** Columns usable as a categorical variable: from 2 to 20 different values (so ids and measurements are out). */
+export function categoricalColumns(entry: Stored) {
+  const { names, rows } = toSheet(entry)
+  return names.flatMap((_, index) => {
+    const values = new Set<string>()
+    for (const r of rows) {
+      const v = r[index]?.trim()
+      if (v && values.add(v).size > 20) return []
+    }
+    return values.size > 1 ? [{ index, name: columnName(names, index) }] : []
+  })
+}
+
+/** Counts of each pair of values of two columns; rows missing either value are `skipped`. */
+export function crosstab(entry: Stored, a: number, b: number) {
+  const { rows } = toSheet(entry)
+  const pairs = rows.flatMap((r) => {
+    const x = r[a]?.trim(), y = r[b]?.trim()
+    return x && y ? [[x, y]] : []
+  })
+  const labels = (i: number) => [...new Set(pairs.map((p) => p[i]))].sort((x, y) => x.localeCompare(y, 'pt-BR', { numeric: true }))
+  const rowLabels = labels(0), colLabels = labels(1)
+  const table = rowLabels.map(() => colLabels.map(() => 0))
+  for (const [x, y] of pairs) table[rowLabels.indexOf(x)][colLabels.indexOf(y)]++
+  return { rowLabels, colLabels, table, skipped: rows.length - pairs.length }
+}
+
 /** A table from a file or the clipboard; a first row without any number is taken as column names. */
-export function tableToSheet(table: string[][]): Sheet {
+export function tableToSheet(all: string[][]): Sheet {
+  // course files start with blank rows (the exercise text floats over them)
+  const start = all.findIndex((r) => r.some((c) => c.trim()))
+  const table = start > 0 ? all.slice(start) : all
   const width = table.reduce((w, r) => Math.max(w, r.length), 1)
   const first = table[0] ?? []
   const header = table.length > 1 && first.some((c) => c.trim()) && first.every((c) => Number.isNaN(toNumber(c)))

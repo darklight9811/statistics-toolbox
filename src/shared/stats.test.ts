@@ -16,7 +16,7 @@ import { parseLegacy } from '#/features/dataset-input/runs'
 import { modes as modesOf } from './describe'
 import { thin } from './thin'
 import { normCdf } from './normal'
-import { clipboardTable, fromSheet, parseCsv, pasteAt, samples, selectedData, toSheet } from '../features/dataset-input/sheet'
+import { categoricalColumns, clipboardTable, crosstab, fromSheet, tableToSheet, parseCsv, pasteAt, samples, selectedData, toSheet } from '../features/dataset-input/sheet'
 
 describe('normal helpers', () => {
   it('normCdf matches known values', () => {
@@ -214,6 +214,13 @@ describe('entry as a spreadsheet', () => {
     const s = samples([{ id: 1, name: 'A', ...table }])
     expect(s.map((x) => x.label)).toEqual(['A · antes', 'A · depois'])
     expect(s[1].cells[1]).toBeNaN()
+  })
+  it('counts raw answers into a contingency table', () => {
+    const sheet = tableToSheet([['', '', ''], ['id', 'grupo', 'refri'], ...Array.from({ length: 30 }, (_, i) => [String(i), i < 15 ? '1' : '2', i % 3 ? 'Diet' : 'Normal'])])
+    const entry = fromSheet(sheet)
+    expect(entry.columns).toEqual(['id', 'grupo', 'refri'])
+    expect(categoricalColumns(entry).map((c) => c.name)).toEqual(['grupo', 'refri'])
+    expect(crosstab(entry, 1, 2)).toEqual({ rowLabels: ['1', '2'], colLabels: ['Diet', 'Normal'], table: [[10, 5], [10, 5]], skipped: 0 })
   })
   it('reads CSV and clipboard text', () => {
     expect(parseCsv('a;"b;c"\r\n1,5;2\r\n')).toEqual([['a', 'b;c'], ['1,5', '2']])

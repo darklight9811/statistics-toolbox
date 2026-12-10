@@ -33,7 +33,7 @@ Organised by the units of an applied statistics course (menu, home page and docu
 | 4. Inference | ↔️ **Intervalo de confiança** | Mean interval with z or Student's t, from data or summary values |
 | 4. Inference | ⚖️ **Teste de hipóteses** | z and t tests: one sample, two independent, paired |
 | 5. ANOVA and chi-square | 🧮 **ANOVA** | One-way ANOVA table, F test and Tukey pairwise comparisons across ticked entries |
-| 5. ANOVA and chi-square | 🔲 **Teste qui-quadrado** | Association test on a contingency table, with expected counts |
+| 5. ANOVA and chi-square | 🔲 **Teste qui-quadrado** | Association test on a contingency table, with expected counts; counts typed in or tallied from two spreadsheet columns |
 
 The chart tools export the chart **with its stats** as PNG or PDF.
 

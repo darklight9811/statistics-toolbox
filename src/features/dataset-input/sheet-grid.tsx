@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ErrorNote } from './controls'
 import { clipboardTable, columnName, parseCsv, pasteAt, tableToSheet, toNumber, type Sheet } from './sheet'
 
@@ -34,6 +34,15 @@ export function SheetGrid({ value, onChange, onFile }: { value: Sheet; onChange:
   const pages = Math.ceil(total / PAGE)
   const current = Math.min(page, pages - 1)
   const start = current * PAGE
+  // text is only suspicious in a column that is mostly numbers; categories are fine
+  const numeric = useMemo(
+    () =>
+      names.map((_, c) => {
+        const filled = rows.filter((r) => r[c]?.trim())
+        return filled.filter((r) => !Number.isNaN(toNumber(r[c]))).length * 2 > filled.length
+      }),
+    [names, rows],
+  )
   const visible = Array.from({ length: Math.min(PAGE, total - start) }, (_, i) => start + i)
 
   const setCell = (r: number, c: number, v: string) => {
@@ -105,7 +114,7 @@ export function SheetGrid({ value, onChange, onFile }: { value: Sheet; onChange:
                 <td className="border-b border-r border-slate-200 bg-slate-50 px-1 text-right text-xs text-slate-400">{r + 1}</td>
                 {names.map((_, c) => {
                   const cell = rows[r]?.[c] ?? ''
-                  const invalid = cell.trim() !== '' && Number.isNaN(toNumber(cell))
+                  const invalid = numeric[c] && cell.trim() !== '' && Number.isNaN(toNumber(cell))
                   return (
                     <td key={c} className="border-b border-r border-slate-200 p-0">
                       <input
